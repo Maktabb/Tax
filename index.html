@@ -444,7 +444,7 @@ const DEFAULT_RULES = {
   INC_CO: { month: 4, day: 30 }, INC_IND: { month: 3, day: 31 }
 };
 const DOC_FIELDS = [['crExpiry', 'تجديد السجل التجاري', '📄'], ['taxCardExpiry', 'تجديد البطاقة الضريبية', '🪪'],
-  ['esealExpiry', 'انتهاء الختم الإلكتروني', '🔐'], ['etaSubExpiry', 'تجديد اشتراك منظومة الضرائب', '🌐']];
+  ['vatExpiry', 'تجديد القيمة المضافة', '🧾'], ['esealExpiry', 'تجديد الختم الإلكتروني', '🔐'], ['etaSubExpiry', 'تجديد اشتراك المنظومة', '🌐']];
 
 const userOpts = () => [''].concat(S.users.filter(u => u.active === 'نعم').map(u => u.name));
 const COMPANY_FIELDS = [
@@ -482,6 +482,7 @@ const COMPANY_FIELDS = [
   { k: 'crExpiry', l: 'تاريخ تجديد السجل التجاري', t: 'date' },
   { k: 'taxCardNo', l: 'رقم البطاقة الضريبية' },
   { k: 'taxCardExpiry', l: 'تاريخ تجديد البطاقة الضريبية', t: 'date' },
+  { k: 'vatExpiry', l: 'تاريخ تجديد القيمة المضافة', t: 'date' },
   { k: 'esealExpiry', l: 'تاريخ انتهاء الختم الإلكتروني', t: 'date' },
   { k: 'etaSubExpiry', l: 'تاريخ تجديد اشتراك منظومة الضرائب', t: 'date' },
   { sec: 'الأتعاب' },
@@ -822,7 +823,7 @@ async function refresh(silent) { try { if (silent) { const r = await api('bootst
 
 /* ============================ الهيكل والتنقل ============================ */
 const NAV = [
-  ['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات والممولين'], ['filings', '🧾', 'الإقرارات'],
+  ['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات والممولين'], ['filings', '🧾', 'الإقرارات'], ['renewals', '🔄', 'التجديدات'],
   ['calendar', '📅', 'التقويم والتذكيرات'], ['claims', '💰', 'المطالبات'], ['sep'],
   ['users', '👥', 'المستخدمون', 'admin'], ['settings', '⚙️', 'الإعدادات', 'admin'], ['log', '📜', 'سجل العمليات', 'admin']
 ];
@@ -852,7 +853,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const page = parts[0] || 'dashboard';
   $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === page || (page === 'company' && a.dataset.nav === 'companies')));
-  const V = { dashboard: viewDashboard, companies: viewCompanies, company: () => viewCompany(parts[1], parts[2] || 'overview'), filings: viewFilings, calendar: viewCalendar, claims: viewClaims, users: viewUsers, settings: viewSettings, log: viewLog };
+  const V = { dashboard: viewDashboard, companies: viewCompanies, company: () => viewCompany(parts[1], parts[2] || 'overview'), filings: viewFilings, renewals: viewRenewals, calendar: viewCalendar, claims: viewClaims, users: viewUsers, settings: viewSettings, log: viewLog };
   (V[page] || viewDashboard)();
   window.scrollTo(0, 0);
 }
@@ -1105,7 +1106,7 @@ async function delCred(id) { if (await removeRow('CREDS', id, S.creds)) route();
 /* ---------- إقرارات الشركة ---------- */
 function filingRows(list, showCompany) {
   return list.map(f => `<tr>
-    ${showCompany ? `<td><a href="#/company/${f.companyId}"><b>${esc(compName(f.companyId))}</b></a></td>` : ''}
+    ${showCompany ? `<td><a href="#/company/${f.companyId}"><b>${esc(compName(f.companyId))}</b></a> ${regimeChip(comp(f.companyId) || {})}</td>` : ''}
     <td>${esc(f.type)}</td><td class="nowrap">${esc(periodLabel(f.period))}</td>
     <td class="nowrap"><span class="chip ${isOverdue(f) ? 'bad' : (DONE.includes(f.status) ? '' : sevOf(f.dueDate))}">${fd(f.dueDate)}</span></td>
     <td>${can('edit') ? `<select class="inp sm" onchange="quickStatus('${f.id}',this.value)">${STATUSES.map(s => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="chip ${STATUS_CLS[f.status] || ''}">${esc(f.status)}</span>`}</td>
@@ -1271,7 +1272,7 @@ async function disablePortal(id) {
   try { const r = await api('setClientCode', { companyId: id, enabled: 'لا' }); upsertLocal(S.companies, r.row); toast('تم الإيقاف'); route(); } catch (e) { toast(errMsg(e), 1); }
 }
 /* ============================ صفحة الإقرارات ============================ */
-const FF = { q: '', status: '', month: '', flag: '', sec: 'inc' };
+const FF = { q: '', status: '', month: '', flag: '', sec: 'inc', regime: '' };
 // أقسام الصفحة: أنواع إقرارات، أو قوائم شركات (فاتورة إلكترونية / فحص ضريبي)
 const FSECS = [
   { id: 'inc', l: '📘 إقرارات الدخل', types: [T.INC] },
@@ -1293,17 +1294,19 @@ function viewFilings() {
   $('#view').innerHTML = `<div class="tabs">${FSECS.map(x => `<div class="tab ${x.id === sec.id ? 'active' : ''}" data-sec="${x.id}">${x.l} <span class="chip">${fsecCount(x)}</span></div>`).join('')}</div>
   <div class="toolbar">
     <input class="inp grow" id="fq" placeholder="🔎 اسم الشركة أو رقم التسجيل" value="${esc(FF.q)}">
+    <select class="inp sm" id="fr"><option value="">كل الأنظمة</option><option value="عام" ${FF.regime === 'عام' ? 'selected' : ''}>عام</option><option value="تسهيلات" ${FF.regime === 'تسهيلات' ? 'selected' : ''}>تسهيلات</option></select>
     ${isCo ? '' : `<select class="inp sm" id="fs"><option value="">كل الحالات</option>${STATUSES.map(t => `<option ${FF.status === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <select class="inp sm" id="ff"><option value="open" ${FF.flag === 'open' ? 'selected' : ''}>غير المقدمة</option><option value="late" ${FF.flag === 'late' ? 'selected' : ''}>المتأخرة فقط</option><option value="" ${FF.flag === '' ? 'selected' : ''}>الكل</option></select>
     <label class="small mute">شهر الاستحقاق <input type="month" class="inp sm" id="fm" value="${esc(FF.month)}"></label>`}
   </div>
   <div class="btns" style="margin-bottom:12px">${can('edit') ? `<button class="btn gold" onclick="editFiling()">＋ إقرار جديد</button><button class="btn" onclick="generateDialog()">⚡ توليد إقرارات فترة</button>` : ''}
     ${isCo ? '' : '<button class="btn ghost" onclick="printFilingsList()">🖨 طباعة القائمة</button>'}<span class="mute small" id="fcount"></span></div>
+  ${can('edit') && !isCo ? missingBanner() : ''}
   <div id="ftable"></div>`;
   $$('.tab[data-sec]').forEach(t => t.onclick = () => { FF.sec = t.dataset.sec; viewFilings(); });
   const draw = () => {
     const q = FF.q.toLowerCase(), qn = normTax(FF.q);
-    const nameOk = c => !q || c.name.toLowerCase().includes(q) || (qn && normTax(c.taxNo).includes(qn));
+    const nameOk = c => (!FF.regime || (c.regime || 'عام') === FF.regime) && (!q || c.name.toLowerCase().includes(q) || (qn && normTax(c.taxNo).includes(qn)));
     if (isCo) {
       const list = S.companies.filter(c => sec.co(c) && nameOk(c)).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
       $('#fcount').textContent = list.length + ' شركة';
@@ -1323,8 +1326,15 @@ function viewFilings() {
     $('#ftable').innerHTML = filingTable(window._fl.slice(0, 600), true) + (window._fl.length > 600 ? '<p class="mute small">يتم عرض أول 600 — استخدم الفلاتر.</p>' : '');
   };
   $('#fq').oninput = debounce(e => { FF.q = e.target.value; draw(); });
-  [['fs', 'status'], ['ff', 'flag'], ['fm', 'month']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.onchange = e => { FF[k] = e.target.value; draw(); }; });
+  [['fs', 'status'], ['ff', 'flag'], ['fm', 'month'], ['fr', 'regime']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.onchange = e => { FF[k] = e.target.value; draw(); }; });
   draw();
+}
+function missingBanner() {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  const mo = iso(d).slice(0, 7), yr = String(new Date().getFullYear() - 1);
+  const p = planFilings(mo, yr); if (!p.length) return '';
+  const by = {}; p.forEach(x => by[x.type] = (by[x.type] || 0) + 1);
+  return `<div class="banner" style="margin-bottom:12px">📥 شركات مسجّل عليها التزامات (حسب شيت الشركات) وليس لها إقرار للفترة الحالية: ${Object.entries(by).map(([k, v]) => esc(k) + ' (' + v + ')').join('، ')} <button class="btn gold sm" onclick="generateDialog('${mo}', '${yr}')">⚡ توليدها الآن</button></div>`;
 }
 function planFilings(month, year) {
   const out = [], R = rules();
@@ -1345,11 +1355,11 @@ function planFilings(month, year) {
   }
   return out;
 }
-function generateDialog(month) {
+function generateDialog(month, year) {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
   const m = modal('⚡ توليد الإقرارات تلقائيًا', `<p class="mute small" style="margin-top:0">تنشئ المنصة الإقرارات المطلوبة لكل شركة حسب التزاماتها (قيمة مضافة شهري للنظام العام وربع سنوي للتسهيلات، نموذج 4 ونموذج 41 ربع سنوي، الدخل سنوي) مع آخر موعد للتقديم. الإقرارات الموجودة لا تتكرر.</p>
     <div class="form-grid"><div class="field"><label>إقرارات شهر (الفترة الضريبية)</label><input type="month" class="inp" id="gm" value="${month || iso(d).slice(0, 7)}"></div>
-    <div class="field"><label>إقرارات الدخل السنوية عن سنة</label><input type="number" class="inp" id="gy" placeholder="مثال: ${new Date().getFullYear() - 1}"></div></div>
+    <div class="field"><label>إقرارات الدخل السنوية عن سنة</label><input type="number" class="inp" id="gy" placeholder="مثال: ${new Date().getFullYear() - 1}" value="${year || ''}"></div></div>
     <div id="gprev" class="banner" style="margin:14px 0 0"></div>`, `<button class="btn gold" id="gok">إنشاء</button><button class="btn ghost" data-close3>إلغاء</button>`);
   const prev = () => { const p = planFilings($('#gm', m).value, $('#gy', m).value); m._plan = p; const by = {}; p.forEach(x => by[x.type] = (by[x.type] || 0) + 1);
     $('#gprev', m).innerHTML = p.length ? 'سيتم إنشاء ' + p.length + ' إقرار: ' + Object.entries(by).map(([k, v]) => k + ' (' + v + ')').join('، ') : 'لا توجد إقرارات جديدة لهذه الفترة (ربما تم توليدها من قبل).'; };
@@ -1535,6 +1545,43 @@ async function viewLog() {
     const draw = () => { const q = $('#lq').value.trim(); $('#ltb').innerHTML = r.log.filter(l => !q || JSON.stringify(l).includes(q)).map(l => `<tr><td class="nowrap">${fdt(l.at)}</td><td>${esc(l.user)}</td><td>${/سر/.test(l.action) ? '🔑 ' : ''}${esc(l.action)}</td><td class="small">${esc(l.details)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا توجد عمليات</td></tr>'; };
     $('#lq').oninput = debounce(draw); draw();
   } catch (e) { toast(errMsg(e), 1); }
+}
+
+/* ============================ التجديدات ============================ */
+const RN = { sec: 'crExpiry', q: '', st: '' };
+function renewState(c, k) {
+  const n = c[k] ? daysLeft(c[k]) : null;
+  if (n === null) return 'none';
+  if (n < 0) return 'expired';
+  return n <= Number(S.settings.docAlertDays || 30) ? 'soon' : 'ok';
+}
+function renewCount(k) { return S.companies.filter(c => ['expired', 'soon'].includes(renewState(c, k))).length; }
+function viewRenewals() {
+  setTitle('التجديدات');
+  const df = DOC_FIELDS.find(x => x[0] === RN.sec) || DOC_FIELDS[0], k = df[0];
+  $('#view').innerHTML = `<div class="tabs">${DOC_FIELDS.map(x => { const n = renewCount(x[0]); return `<div class="tab ${x[0] === k ? 'active' : ''}" data-rs="${x[0]}">${x[2]} ${x[1]} ${n ? `<span class="chip warn">${n}</span>` : ''}</div>`; }).join('')}</div>
+  <div class="toolbar"><input class="inp grow" id="rq" placeholder="🔎 اسم الشركة أو رقم التسجيل" value="${esc(RN.q)}">
+    <select class="inp sm" id="rst">${[['', 'كل الحالات'], ['expired', 'منتهي'], ['soon', 'قريب'], ['ok', 'ساري'], ['none', 'بدون تاريخ']].map(o => `<option value="${o[0]}" ${RN.st === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+    <span class="mute small" id="rcount"></span></div><div id="rtable"></div>`;
+  $$('.tab[data-rs]').forEach(t => t.onclick = () => { RN.sec = t.dataset.rs; viewRenewals(); });
+  const draw = () => {
+    const q = RN.q.toLowerCase(), qn = normTax(RN.q);
+    const list = S.companies.filter(c => (!q || c.name.toLowerCase().includes(q) || (qn && normTax(c.taxNo).includes(qn))) && (!RN.st || renewState(c, k) === RN.st))
+      .sort((a, b) => (a[k] || '9999').localeCompare(b[k] || '9999') || a.name.localeCompare(b.name, 'ar'));
+    $('#rcount').textContent = list.length + ' شركة';
+    const lab = { expired: ['bad', 'منتهي'], soon: ['warn', 'قريب'], ok: ['ok', 'ساري'], none: ['', 'بدون تاريخ'] };
+    $('#rtable').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>${esc(df[1])}</th><th>المتبقي</th><th>الحالة</th><th>المسؤول</th></tr></thead><tbody>
+      ${list.slice(0, 600).map(c => { const st = renewState(c, k), L = lab[st]; return `<tr><td><a href="#/company/${c.id}"><b>${esc(c.name)}</b></a> ${regimeChip(c)}</td><td dir="ltr" style="text-align:right">${esc(c.taxNo || '—')}</td>
+        <td>${can('edit') ? `<input type="date" class="inp sm" value="${esc(c[k] || '')}" onchange="setRenew('${c.id}','${k}',this.value)">` : fd(c[k])}</td>
+        <td class="nowrap">${c[k] ? relDays(c[k]) : '—'}</td><td><span class="chip ${L[0]}">${L[1]}</span></td><td>${esc(c.assignedTo || '—')}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا توجد شركات</td></tr>'}</tbody></table></div>`;
+  };
+  $('#rq').oninput = debounce(e => { RN.q = e.target.value; draw(); });
+  $('#rst').onchange = e => { RN.st = e.target.value; draw(); };
+  draw();
+}
+async function setRenew(id, k, v) {
+  const c = S.companies.find(x => x.id === id); if (!c) return;
+  try { await saveRow('COMPANIES', Object.assign({}, c, { [k]: v }), S.companies); toast('تم التحديث'); viewRenewals(); } catch (e) { toast(errMsg(e), 1); }
 }
 /* ============================ Excel — ملف واحد للاستيراد والتصدير ============================ */
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -1723,7 +1770,7 @@ function dataImport() {
       $('#igo', m).onclick = async () => {
         $('#igo', m).disabled = true;
         try { const out = await applyPlan(plan); if (!out) { $('#igo', m).disabled = false; return; } m.remove();
-          toast('تم: ' + Object.entries({ co: 'شركات', fi: 'إقرارات', cl: 'مطالبات', ev: 'مواعيد', cr: 'بيانات دخول' }).filter(([k]) => out[k]).map(([k, l]) => `${l} ${out[k][0]} جديد/${out[k][1]} تحديث`).join(' · ')); route();
+          toast('تم: ' + Object.entries({ co: 'شركات', fi: 'إقرارات', cl: 'مطالبات', ev: 'مواعيد', cr: 'بيانات دخول' }).filter(([k]) => out[k]).map(([k, l]) => `${l} ${out[k][0]} جديد/${out[k][1]} تحديث`).join(' · ')); location.hash = '#/filings'; route();
           if (plan.hasPass) confirmBox('تم حفظ كلمات السر مشفرة في المنصة.\nاحذف ملف Excel الأصلي من الجهاز ومن البريد/الواتساب.', 'حسنًا');
         } catch (e) { $('#igo', m).disabled = false; toast(errMsg(e), 1); }
       };

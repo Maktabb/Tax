@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -27,7 +27,7 @@ const TABLES = {
     'crNo', 'crExpiry', 'taxCardNo', 'taxCardExpiry', 'esealExpiry', 'etaSubExpiry',
     'taxBalance', 'balanceDate', 'notes', 'invoiceNotes', 'revenueNotes',
     'portalEnabled', 'portalCodeHash', 'driveFolderId', 'createdAt', 'updatedAt', 'updatedBy',
-    'returnFee', 'feeAgreement', 'hasAudit', 'auditNotes'],
+    'returnFee', 'feeAgreement', 'hasAudit', 'auditNotes', 'vatExpiry'],
   CREDS: ['id', 'companyId', 'portal', 'url', 'username', 'secret', 'extra', 'notes', 'updatedAt', 'updatedBy', 'system'],
   FILINGS: ['id', 'companyId', 'type', 'period', 'dueDate', 'status', 'submittedDate', 'revenue', 'salesInvoices',
     'purchases', 'taxDue', 'taxPaid', 'refNo', 'fileId', 'fileName', 'notes', 'sentAt', 'updatedAt', 'updatedBy'],
@@ -712,7 +712,7 @@ function actClientData(req) {
     company: {
       name: c.name, taxNo: c.taxNo, fileNo: c.fileNo, taxOffice: c.taxOffice, regime: c.regime, legalForm: c.legalForm,
       crNo: c.crNo, crExpiry: c.crExpiry, taxCardNo: c.taxCardNo, taxCardExpiry: c.taxCardExpiry,
-      esealExpiry: c.esealExpiry, etaSubExpiry: c.etaSubExpiry, taxBalance: c.taxBalance, balanceDate: c.balanceDate,
+      esealExpiry: c.esealExpiry, vatExpiry: c.vatExpiry, etaSubExpiry: c.etaSubExpiry, taxBalance: c.taxBalance, balanceDate: c.balanceDate,
       hasIncome: c.hasIncome, hasVat: c.hasVat, hasPayroll: c.hasPayroll, hasWht: c.hasWht, hasEinvoice: c.hasEinvoice
     },
     filings: filings, claims: claims, docs: docs, events: events,
@@ -830,7 +830,7 @@ function collectItems(fromDate, toDate) {
     add('filing:' + f.id, f.dueDate, '🧾 ' + f.type + ' — ' + c.name + ' (' + periodLabel(f.period) + ')', 'إقرار', f.companyId);
   });
   const docFields = [['crExpiry', '📄 تجديد السجل التجاري'], ['taxCardExpiry', '🪪 تجديد البطاقة الضريبية'],
-    ['esealExpiry', '🔐 انتهاء الختم الإلكتروني'], ['etaSubExpiry', '🌐 تجديد اشتراك منظومة الضرائب']];
+    ['vatExpiry', '🧾 تجديد القيمة المضافة'], ['esealExpiry', '🔐 انتهاء الختم الإلكتروني'], ['etaSubExpiry', '🌐 تجديد اشتراك منظومة الضرائب']];
   Object.keys(comps).forEach(function (id) {
     const c = comps[id];
     docFields.forEach(function (df) { add('doc:' + df[0] + ':' + id, c[df[0]], df[1] + ' — ' + c.name, 'تجديد', id); });
