@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -144,6 +144,8 @@ function ensureSchema() {
       sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#0b1f3a').setFontColor('#ffffff');
       sheet.getRange(2, 1, Math.max(sheet.getMaxRows() - 1, 1), cols.length).setNumberFormat('@');
     });
+    // ترحيل: حذف الشرطات من أرقام التسجيل القديمة
+    try { const fix = readTable('COMPANIES').filter(function (c) { const d = normTax(c.taxNo); return d.length === 9 && d !== c.taxNo; }).map(function (c) { return { id: c.id, taxNo: normTax(c.taxNo) }; }); if (fix.length) upsertMany('COMPANIES', fix); } catch (e) { }
     p.setProperty('SCHEMA_V', VERSION);
   });
 }
@@ -525,8 +527,8 @@ function actSave(req, user) {
 }
 
 function normTax(s) { return String(s || '').replace(/[^0-9]/g, ''); }
-/** رقم التسجيل الضريبي: 9 أرقام بصيغة موحدة 000-000-000 */
-function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(s || '').trim(); }
+/** رقم التسجيل الضريبي: 9 أرقام متصلة بدون شرطات */
+function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d : String(s || '').trim(); }
 
 function actBulkSave(req, user) {
   const table = String(req.table || '');

@@ -257,7 +257,7 @@ function periodLabel(p) {
   return p;
 }
 function normTax(s) { return String(s || '').replace(/[^0-9]/g, ''); }
-function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(s || '').trim(); }
+function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d : String(s || '').trim(); } // 9 أرقام متصلة بدون شرطات
 function taxOwner(s, exceptId) { const d = normTax(s); return d ? S.companies.find(c => c.id !== exceptId && normTax(c.taxNo) === d) : null; }
 function waNumber(p) {
   let d = String(p || '').replace(/[^0-9]/g, '');
@@ -451,7 +451,7 @@ const COMPANY_FIELDS = [
   { k: 'name', l: 'اسم الشركة / الممول', req: 1, full: 1 },
   { k: 'ownerName', l: 'اسم المالك / المدير المسؤول' },
   { k: 'legalForm', l: 'الشكل القانوني', t: 'select', o: [''].concat(LEGAL_FORMS) },
-  { k: 'taxNo', l: 'رقم التسجيل الضريبي (9 أرقام)', req: 1, ph: '000-000-000' },
+  { k: 'taxNo', l: 'رقم التسجيل الضريبي (9 أرقام)', req: 1, ph: '123456789', hint: '9 أرقام متصلة بدون شرطات أو مسافات' },
   { k: 'fileNo', l: 'رقم الملف الضريبي' },
   { k: 'taxOffice', l: 'المأمورية' },
   { k: 'activity', l: 'النشاط' },
@@ -552,12 +552,12 @@ const Mock = {
     const v = await Vault.create('demo1234');
     const uid = () => Math.random().toString(36).slice(2, 12);
     const C = [
-      { name: 'شركة النيل للتجارة والتوريدات', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '100-200-300', returnFee: '6000', feeAgreement: 'شهريًا + 15000 للإقرار السنوي', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo', phone: '01001234567', ownerName: 'أ. حسام عبد الله', taxOffice: 'مأمورية شمال القاهرة', activity: 'توريدات عامة', crExpiry: addDays(t, 18), taxCardExpiry: addDays(t, 140), esealExpiry: addDays(t, 9), etaSubExpiry: addDays(t, 75), taxBalance: '18500', balanceDate: addDays(t, -3), dataUpdate: 'نعم', notes: 'العميل يرسل الفواتير أول كل شهر على الجروب.', invoiceNotes: 'فواتير المشتريات من مورد واحد رئيسي، مراجعة أكواد الأصناف GS1.', revenueNotes: 'رقم الأعمال الشهري تقريبًا 1.2 مليون.' },
-      { name: 'مؤسسة الأمل للمقاولات', legalForm: 'منشأة فردية', taxNo: '512-334-118', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'لا', phone: '01112223334', ownerName: 'م. سامح الأمل', taxOffice: 'مأمورية المطرية', activity: 'مقاولات', crExpiry: addDays(t, -5), taxCardExpiry: addDays(t, 200), esealExpiry: addDays(t, 300), dataUpdate: 'لا', notes: 'مسجل في النظام المبسط من مارس 2025.' },
-      { name: 'شركة تيرا للتكنولوجيا', legalForm: 'شركة مساهمة', taxNo: '733-120-904', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo2', phone: '01223344556', activity: 'برمجيات', crExpiry: addDays(t, 260), taxCardExpiry: addDays(t, 25), esealExpiry: addDays(t, 40), etaSubExpiry: addDays(t, 12), taxBalance: '0', dataUpdate: 'نعم' },
-      { name: 'د. أحمد سامي — عيادة أسنان', legalForm: 'مهنة حرة', taxNo: '420-118-776', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'لا', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'لا', hasEreceipt: 'نعم', waGroup: 'لا', phone: '01099887766', crExpiry: '', taxCardExpiry: addDays(t, 90), dataUpdate: 'نعم' },
-      { name: 'شركة المطرية للصناعات الغذائية', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '615-902-331', hasAudit: 'نعم', auditNotes: 'فحص 2022-2023 — لجنة داخلية', returnFee: '4500', feeAgreement: 'شهريًا', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo3', phone: '01555666777', crExpiry: addDays(t, 33), taxCardExpiry: addDays(t, 33), esealExpiry: addDays(t, 120), etaSubExpiry: addDays(t, -2), taxBalance: '42750', balanceDate: addDays(t, -10), dataUpdate: 'لا' },
-      { name: 'شركة الفجر للاستيراد والتصدير', legalForm: 'شركة الشخص الواحد', taxNo: '288-451-009', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'لا', hasEinvoice: 'نعم', waGroup: 'لا', phone: '01006543210', crExpiry: addDays(t, 400), taxCardExpiry: addDays(t, 400), esealExpiry: addDays(t, 55), dataUpdate: 'نعم' }
+      { name: 'شركة النيل للتجارة والتوريدات', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '100200300', returnFee: '6000', feeAgreement: 'شهريًا + 15000 للإقرار السنوي', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo', phone: '01001234567', ownerName: 'أ. حسام عبد الله', taxOffice: 'مأمورية شمال القاهرة', activity: 'توريدات عامة', crExpiry: addDays(t, 18), taxCardExpiry: addDays(t, 140), esealExpiry: addDays(t, 9), etaSubExpiry: addDays(t, 75), taxBalance: '18500', balanceDate: addDays(t, -3), dataUpdate: 'نعم', notes: 'العميل يرسل الفواتير أول كل شهر على الجروب.', invoiceNotes: 'فواتير المشتريات من مورد واحد رئيسي، مراجعة أكواد الأصناف GS1.', revenueNotes: 'رقم الأعمال الشهري تقريبًا 1.2 مليون.' },
+      { name: 'مؤسسة الأمل للمقاولات', legalForm: 'منشأة فردية', taxNo: '512334118', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'لا', phone: '01112223334', ownerName: 'م. سامح الأمل', taxOffice: 'مأمورية المطرية', activity: 'مقاولات', crExpiry: addDays(t, -5), taxCardExpiry: addDays(t, 200), esealExpiry: addDays(t, 300), dataUpdate: 'لا', notes: 'مسجل في النظام المبسط من مارس 2025.' },
+      { name: 'شركة تيرا للتكنولوجيا', legalForm: 'شركة مساهمة', taxNo: '733120904', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo2', phone: '01223344556', activity: 'برمجيات', crExpiry: addDays(t, 260), taxCardExpiry: addDays(t, 25), esealExpiry: addDays(t, 40), etaSubExpiry: addDays(t, 12), taxBalance: '0', dataUpdate: 'نعم' },
+      { name: 'د. أحمد سامي — عيادة أسنان', legalForm: 'مهنة حرة', taxNo: '420118776', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'لا', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'لا', hasEreceipt: 'نعم', waGroup: 'لا', phone: '01099887766', crExpiry: '', taxCardExpiry: addDays(t, 90), dataUpdate: 'نعم' },
+      { name: 'شركة المطرية للصناعات الغذائية', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '615902331', hasAudit: 'نعم', auditNotes: 'فحص 2022-2023 — لجنة داخلية', returnFee: '4500', feeAgreement: 'شهريًا', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo3', phone: '01555666777', crExpiry: addDays(t, 33), taxCardExpiry: addDays(t, 33), esealExpiry: addDays(t, 120), etaSubExpiry: addDays(t, -2), taxBalance: '42750', balanceDate: addDays(t, -10), dataUpdate: 'لا' },
+      { name: 'شركة الفجر للاستيراد والتصدير', legalForm: 'شركة الشخص الواحد', taxNo: '288451009', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'لا', hasEinvoice: 'نعم', waGroup: 'لا', phone: '01006543210', crExpiry: addDays(t, 400), taxCardExpiry: addDays(t, 400), esealExpiry: addDays(t, 55), dataUpdate: 'نعم' }
     ].map((c, i) => Object.assign({ id: 'c' + (i + 1), assignedTo: i % 2 ? 'أ. محمد مصطفى' : 'أ. أسامة', portalEnabled: i === 0 ? 'نعم' : 'لا', portalCodeHash: i === 0 ? 'NILE2026' : '', createdAt: t, updatedAt: t + 'T10:00:00', updatedBy: 'المدير' }, c));
     const F = [];
     const add = (cid, type, period, due, status, extra = {}) => F.push(Object.assign({ id: uid(), companyId: cid, type, period, dueDate: due, status, submittedDate: status === 'تم التقديم' ? addDays(due, -6) : '' }, extra));
@@ -1538,7 +1538,7 @@ async function viewLog() {
 /* ============================ Excel — ملف واحد للاستيراد والتصدير ============================ */
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 async function xlsx() { if (!window.XLSX) { busy(true); try { await loadScript(XLSX_URL); } finally { busy(false); } } return window.XLSX; }
-const COMPANY_XL = COMPANY_FIELDS.filter(f => f.k).sort((a, b) => (b.k === 'taxNo') - (a.k === 'taxNo')); // رقم التسجيل أول عمود = مفتاح عدم التكرار
+const COMPANY_XL = COMPANY_FIELDS.filter(f => f.k).sort((a, b) => (a.k === 'name' ? 0 : a.k === 'taxNo' ? 1 : 2) - (b.k === 'name' ? 0 : b.k === 'taxNo' ? 1 : 2)); // العمود 1 اسم الشركة، العمود 2 رقم التسجيل (المفتاح)
 const ID_H = 'المعرّف (لا تعدّله)';
 const LOGIN_BLOCKS = [{ portal: PORTALS[0], pre: '', lab: '' }, { portal: PORTALS[1], pre: 'e_', lab: 'الفاتورة الإلكترونية — ' }, { portal: PORTALS[3], pre: 'p_', lab: 'الأجور والمرتبات — ' }, { portal: PORTALS[4], pre: 'i_', lab: 'التأمينات — ' }];
 const LOGIN_FLDS = [['user', 'اسم المستخدم'], ['pass', 'كلمة السر'], ['url', 'رابط الدخول'], ['sys', 'المنظومة (قديمة/جديدة)'], ['extra', 'الأكسس / رمز إضافي']];
@@ -1600,7 +1600,7 @@ async function dataTemplate() {
   const XL = await xlsx(); const wb = XL.utils.book_new();
   const add = (name, heads, sample) => { const ws = XL.utils.aoa_to_sheet([heads, sample]); ws['!views'] = [{ RTL: true }]; XL.utils.book_append_sheet(wb, ws, name); };
   add(SHEETS.co, COMPANY_XL.map(f => f.l).concat(LOGIN_XL.map(x => x[1])),
-    COMPANY_XL.map(f => ({ name: 'شركة مثال', taxNo: '100-200-300', regime: 'عام', hasVat: 'نعم', hasIncome: 'نعم', returnFee: '3000', feeAgreement: 'شهريًا' }[f.k] || '')).concat(LOGIN_XL.map(x => x[0] === '_user' ? 'user.name' : x[0] === '_pass' ? 'P@ssw0rd' : x[0] === '_sys' ? 'جديدة' : '')));
+    COMPANY_XL.map(f => ({ name: 'شركة مثال', taxNo: '100200300', regime: 'عام', hasVat: 'نعم', hasIncome: 'نعم', returnFee: '3000', feeAgreement: 'شهريًا' }[f.k] || '')).concat(LOGIN_XL.map(x => x[0] === '_user' ? 'user.name' : x[0] === '_pass' ? 'P@ssw0rd' : x[0] === '_sys' ? 'جديدة' : '')));
   XL.writeFile(wb, 'نموذج الاستيراد الكامل.xlsx');
 }
 
@@ -1707,7 +1707,7 @@ async function applyPlan(plan) {
 
 /* ---------- نافذة الاستيراد ---------- */
 function dataImport() {
-  const m = modal('📥 استيراد / تحديث من ملف Excel كامل', `<p class="mute small" style="margin-top:0">ملف واحد وشيت واحد: <b>صف لكل شركة</b> بكل الخانات، وأول عمود <b>رقم التسجيل الضريبي (9 أرقام)</b> هو المفتاح: لو موجود يتحدّث، ولو جديد يُضاف، ولا يتكرر أبدًا.<br>
+  const m = modal('📥 استيراد / تحديث من ملف Excel كامل', `<p class="mute small" style="margin-top:0">ملف واحد وشيت واحد: <b>صف لكل شركة</b> بكل الخانات، والعمود الأول اسم الشركة، والعمود الثاني <b>رقم التسجيل الضريبي (9 أرقام متصلة)</b> وهو المفتاح: لو موجود يتحدّث، ولو جديد يُضاف، ولا يتكرر أبدًا.<br>
     <b>التحديث:</b> الخانات الفارغة <b>لا تمسح</b> البيانات الموجودة، والمكتوب في الملف يحل محل المخزّن.<br>
     اليوزر والباسورد (لأربع منظومات) بيتشفروا قبل الحفظ.</p>
     <div class="btns"><button class="btn ghost" onclick="dataTemplate()">⬇️ تنزيل النموذج</button><button class="btn gold" id="ipick">📂 اختيار ملف Excel</button></div><div id="iprev" style="margin-top:12px"></div>`, '', { wide: true });
@@ -1733,7 +1733,7 @@ function importDialog() { dataImport(); }
 function exportExcel() { dataExport(false); }
 function dataCardHtml() {
   return `<div class="card"><h3>📦 استيراد وتصدير — ملف واحد</h3>
-    <p class="mute small" style="margin-top:0">ملف Excel واحد بصف لكل شركة وكل الخانات، ورقم التسجيل الضريبي هو المفتاح اللي يمنع التكرار: تصدّره، تعدّل عليه، وتستورده فيتحدث الموجود ويُضاف الجديد.</p>
+    <p class="mute small" style="margin-top:0">ملف Excel واحد بصف لكل شركة وكل الخانات، ورقم التسجيل الضريبي (9 أرقام متصلة، العمود الثاني) هو المفتاح اللي يمنع التكرار: تصدّره، تعدّل عليه، وتستورده فيتحدث الموجود ويُضاف الجديد.</p>
     <div class="btns">${can('export') ? '<button class="btn" onclick="dataExport(false)">📤 تصدير ملف الشركات</button>' : ''}
       ${can('export') && can('viewSecrets') ? '<button class="btn ghost" onclick="dataExport(true)">🔓 تصدير مع كلمات السر</button>' : ''}
       ${can('edit') ? '<button class="btn gold" onclick="dataImport()">📥 استيراد / تحديث من ملف</button>' : ''}<button class="btn ghost" onclick="dataTemplate()">⬇️ نموذج فارغ</button></div>
@@ -1811,7 +1811,7 @@ const Portal = {
   login() {
     $('#root').innerHTML = `<div class="login-wrap"><div class="login-card"><div class="brand"><div class="emblem">م س</div><div><h1>بوابة الممول</h1><small>متابعة الإقرارات الضريبية وتحميلها</small></div></div>
       ${DEMO ? '<div class="demo-note">وضع التجربة: رقم التسجيل <b>100200300</b> · الرقم السري <b>NILE2026</b></div>' : ''}
-      <div class="field" style="margin-bottom:10px"><label>رقم التسجيل الضريبي</label><input class="inp" id="pt" inputmode="numeric" dir="ltr" placeholder="000-000-000"></div>
+      <div class="field" style="margin-bottom:10px"><label>رقم التسجيل الضريبي</label><input class="inp" id="pt" inputmode="numeric" dir="ltr" placeholder="123456789"></div>
       <div class="field" style="margin-bottom:14px"><label>الرقم السري</label><input class="inp" id="pc" type="password" dir="ltr" autocomplete="current-password"></div>
       <button class="btn gold" style="width:100%;justify-content:center;padding:11px" id="pgo">دخول</button>
       <p class="mute small" style="text-align:center;margin:14px 0 0">الرقم السري يصلك من المكتب. 🔒 الاتصال مشفر.</p></div></div>`;
