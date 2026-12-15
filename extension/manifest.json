@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "دخول منصة الضرائب",
+  "version": "1.0.0",
+  "description": "يفتح صفحة دخول منظومة الضرائب ويملأ اسم المستخدم وكلمة السر القادمين من منصة المكتب تلقائيًا.",
+  "permissions": ["tabs", "scripting", "storage"],
+  "host_permissions": ["https://*.gov.eg/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "content_scripts": [
+    { "matches": ["https://maktabb.github.io/Tax/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "إكمال الدخول للمنظومة" },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}

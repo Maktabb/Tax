@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -26,8 +26,9 @@ const TABLES = {
     'dataUpdate', 'dataUpdateDate',
     'crNo', 'crExpiry', 'taxCardNo', 'taxCardExpiry', 'esealExpiry', 'etaSubExpiry',
     'taxBalance', 'balanceDate', 'notes', 'invoiceNotes', 'revenueNotes',
-    'portalEnabled', 'portalCodeHash', 'driveFolderId', 'createdAt', 'updatedAt', 'updatedBy'],
-  CREDS: ['id', 'companyId', 'portal', 'url', 'username', 'secret', 'extra', 'notes', 'updatedAt', 'updatedBy'],
+    'portalEnabled', 'portalCodeHash', 'driveFolderId', 'createdAt', 'updatedAt', 'updatedBy',
+    'returnFee', 'feeAgreement', 'hasAudit', 'auditNotes'],
+  CREDS: ['id', 'companyId', 'portal', 'url', 'username', 'secret', 'extra', 'notes', 'updatedAt', 'updatedBy', 'system'],
   FILINGS: ['id', 'companyId', 'type', 'period', 'dueDate', 'status', 'submittedDate', 'revenue', 'salesInvoices',
     'purchases', 'taxDue', 'taxPaid', 'refNo', 'fileId', 'fileName', 'notes', 'sentAt', 'updatedAt', 'updatedBy'],
   CLAIMS: ['id', 'companyId', 'title', 'taxType', 'period', 'amount', 'paid', 'dueDate', 'status', 'notes',
@@ -131,7 +132,24 @@ const PRIVATE_ACTIONS = {
   saveSettings: actSaveSettings, getLog: actGetLog, reencrypt: actReencrypt
 };
 
+/** ترقية أعمدة الشيتات الموجودة عند تحديث الإصدار (إضافة أعمدة جديدة في النهاية فقط) */
+function ensureSchema() {
+  const p = props();
+  if (!p.getProperty('SS_ID') || p.getProperty('SCHEMA_V') === VERSION) return;
+  withLock(function () {
+    Object.keys(TABLES).forEach(function (t) {
+      const sheet = sh(t); if (!sheet) return;
+      const cols = TABLES[t];
+      if (sheet.getMaxColumns() < cols.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), cols.length - sheet.getMaxColumns());
+      sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#0b1f3a').setFontColor('#ffffff');
+      sheet.getRange(2, 1, Math.max(sheet.getMaxRows() - 1, 1), cols.length).setNumberFormat('@');
+    });
+    p.setProperty('SCHEMA_V', VERSION);
+  });
+}
+
 function route(req) {
+  ensureSchema();
   const a = String(req.action || '');
   if (PUBLIC_ACTIONS[a]) return PUBLIC_ACTIONS[a](req);
   if (!PRIVATE_ACTIONS[a]) throw new Error('UNKNOWN_ACTION');
@@ -725,7 +743,7 @@ function actClientChangeCode(req) {
 /* ============================ إعدادات وسجل ============================ */
 
 const SETTINGS_EDITABLE = ['officeName', 'officePhone', 'officeWhatsapp', 'officeAddress', 'notifyEmails', 'calendarName',
-  'reminderDays', 'rules', 'portalUrl', 'docAlertDays'];
+  'reminderDays', 'rules', 'portalUrl', 'docAlertDays', 'urlOld', 'urlNew'];
 
 function actSaveSettings(req, user) {
   need(user, 'admin');
@@ -753,7 +771,7 @@ function actLogReveal(req, user) {
   const c = readTable('CREDS').filter(function (x) { return x.id === req.credId; })[0];
   if (c) {
     const comp = readTable('COMPANIES').filter(function (x) { return x.id === c.companyId; })[0];
-    logAct(user, req.copy ? 'نسخ كلمة سر' : 'عرض كلمة سر', 'CREDS', c.id, (comp ? comp.name : '') + ' — ' + c.portal);
+    logAct(user, req.login ? 'دخول تلقائي للمنظومة' : (req.copy ? 'نسخ كلمة سر' : 'عرض كلمة سر'), 'CREDS', c.id, (comp ? comp.name : '') + ' — ' + c.portal);
   }
   return {};
 }
