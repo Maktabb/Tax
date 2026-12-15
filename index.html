@@ -434,6 +434,7 @@ const CLAIM_CLS = { 'مفتوحة': 'warn', 'مسددة جزئيًا': 'info', '
 const LEGAL_FORMS = ['شركة ذات مسؤولية محدودة', 'شركة الشخص الواحد', 'شركة مساهمة', 'شركة توصية بسيطة', 'شركة تضامن', 'منشأة فردية', 'مهنة حرة', 'فرع شركة أجنبية', 'أخرى'];
 const INDIVIDUAL_FORMS = ['منشأة فردية', 'مهنة حرة'];
 const REGIMES = ['عام', 'تسهيلات'];
+const DEFAULT_URLS = { urlNew: 'https://eta.gov.eg', urlOld: 'https://eservice.incometax.gov.eg', urlEinv: 'https://invoicing.eta.gov.eg' };
 const SYSTEMS = ['جديدة', 'قديمة'];
 const PORTALS = ['بوابة مصلحة الضرائب (الإقرارات)', 'منظومة الفاتورة الإلكترونية', 'منظومة الإيصال الإلكتروني', 'منظومة الأجور والمرتبات',
   'التأمينات الاجتماعية', 'الختم الإلكتروني / التوكن', 'البريد الإلكتروني للشركة', 'أخرى'];
@@ -1478,9 +1479,9 @@ function viewSettings() {
     ${fieldHtml({ k: 'officePhone', l: 'تليفون المكتب' }, s.officePhone)}${fieldHtml({ k: 'officeWhatsapp', l: 'واتساب المكتب (للممولين)' }, s.officeWhatsapp)}
     ${fieldHtml({ k: 'portalUrl', l: 'رابط بوابة الممول (اختياري)', full: 1, hint: 'لو تركته فارغًا: رابط هذه الصفحة + ?portal' }, s.portalUrl)}</div></div>
   <div class="card"><h3>🚀 روابط الدخول للمنظومة</h3><div class="form-grid">
-    ${fieldHtml({ k: 'urlNew', l: 'رابط دخول منظومة الضرائب الجديدة (الافتراضي)', full: 1, ph: 'https://...' }, s.urlNew)}
-    ${fieldHtml({ k: 'urlOld', l: 'رابط دخول منظومة الضرائب القديمة', full: 1, ph: 'https://...' }, s.urlOld)}
-    ${fieldHtml({ k: 'urlEinv', l: 'رابط دخول بوابة الفاتورة الإلكترونية', full: 1, ph: 'https://...' }, s.urlEinv)}</div>
+    ${fieldHtml({ k: 'urlNew', l: 'رابط دخول منظومة الضرائب الجديدة (الافتراضي)', full: 1, ph: 'https://...' }, s.urlNew || DEFAULT_URLS.urlNew)}
+    ${fieldHtml({ k: 'urlOld', l: 'رابط دخول منظومة الضرائب القديمة', full: 1, ph: 'https://...' }, s.urlOld || DEFAULT_URLS.urlOld)}
+    ${fieldHtml({ k: 'urlEinv', l: 'رابط دخول بوابة الفاتورة الإلكترونية', full: 1, ph: 'https://...' }, s.urlEinv || DEFAULT_URLS.urlEinv)}</div>
     <p class="mute small">الأصل «جديدة»؛ تعلّم «قديمة» بس على الحساب اللي بيدخل المنظومة القديمة. تُستخدم هذه الروابط لو لم يُسجَّل رابط خاص في بيانات دخول الشركة. الدخول التلقائي يحتاج تثبيت إضافة المتصفح (ملف extension في المستودع).</p></div>
   <div class="card"><h3>🔔 التنبيهات والتقويم</h3><div class="form-grid">
     ${fieldHtml({ k: 'notifyEmails', l: 'إيميلات ملخص المواعيد اليومي (افصل بفاصلة)', full: 1 }, s.notifyEmails)}
@@ -1883,8 +1884,9 @@ setTimeout(extPing, 400); setTimeout(extPing, 1500);
 function credUrl(x) {
   const own = (x.url || '').trim(); if (own) return own;
   const s = S.settings;
-  if (x.portal === PORTALS[1] && s.urlEinv) return String(s.urlEinv).trim();
-  return String((x.system === 'قديمة' ? s.urlOld : s.urlNew) || s.urlNew || s.urlOld || '').trim();
+  const D = DEFAULT_URLS;
+  if (x.portal === PORTALS[1]) return String(s.urlEinv || D.urlEinv).trim();
+  return String((x.system === 'قديمة' ? (s.urlOld || D.urlOld) : (s.urlNew || D.urlNew))).trim();
 }
 async function loginToSystem(credId, companyId) {
   if (!can('viewSecrets')) return toast('ليست لديك صلاحية', 1);
