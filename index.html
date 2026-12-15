@@ -1537,9 +1537,12 @@ async function viewLog() {
 /* ============================ Excel — ملف واحد للاستيراد والتصدير ============================ */
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 async function xlsx() { if (!window.XLSX) { busy(true); try { await loadScript(XLSX_URL); } finally { busy(false); } } return window.XLSX; }
-const COMPANY_XL = COMPANY_FIELDS.filter(f => f.k);
+const COMPANY_XL = COMPANY_FIELDS.filter(f => f.k).sort((a, b) => (b.k === 'taxNo') - (a.k === 'taxNo')); // رقم التسجيل أول عمود = مفتاح عدم التكرار
 const ID_H = 'المعرّف (لا تعدّله)';
-const LOGIN_XL = [['_user', 'اسم المستخدم'], ['_pass', 'كلمة السر'], ['_url', 'رابط الدخول للمنظومة'], ['_sys', 'المنظومة (قديمة/جديدة)']];
+const LOGIN_BLOCKS = [{ portal: PORTALS[0], pre: '', lab: '' }, { portal: PORTALS[1], pre: 'e_', lab: 'الفاتورة الإلكترونية — ' }, { portal: PORTALS[3], pre: 'p_', lab: 'الأجور والمرتبات — ' }, { portal: PORTALS[4], pre: 'i_', lab: 'التأمينات — ' }];
+const LOGIN_FLDS = [['user', 'اسم المستخدم'], ['pass', 'كلمة السر'], ['url', 'رابط الدخول'], ['sys', 'المنظومة (قديمة/جديدة)'], ['extra', 'الأكسس / رمز إضافي']];
+const lk = (b, f) => '_' + b.pre + f;
+const LOGIN_XL = [].concat(...LOGIN_BLOCKS.map(b => LOGIN_FLDS.map(([f, l]) => [lk(b, f), b.lab + (b.pre === '' && f === 'url' ? 'رابط الدخول للمنظومة' : l)])));
 const FILING_XL = [['taxNo', 'رقم التسجيل الضريبي'], ['type', 'نوع الإقرار'], ['period', 'الفترة'], ['dueDate', 'آخر موعد'], ['status', 'الحالة'], ['submittedDate', 'تاريخ التقديم'],
   ['refNo', 'رقم الإقرار'], ['revenue', 'رقم الأعمال'], ['salesInvoices', 'فواتير المبيعات'], ['purchases', 'المشتريات'], ['taxDue', 'الضريبة المستحقة'], ['taxPaid', 'المسدد'], ['notes', 'ملاحظات']];
 const CRED_XL = [['taxNo', 'رقم التسجيل الضريبي'], ['portal', 'البوابة'], ['system', 'المنظومة (قديمة/جديدة)'], ['url', 'رابط الدخول'], ['username', 'اسم المستخدم'], ['secret', 'كلمة السر'], ['extra', 'الأكسس / رمز إضافي'], ['notes', 'ملاحظات']];
@@ -1577,35 +1580,26 @@ async function dataExport(withSecrets) {
   if (withSecrets && !(can('viewSecrets') && await Vault.ensure())) return;
   const XL = await xlsx(); const wb = XL.utils.book_new();
   const dec = async s => { if (!s || !withSecrets) return ''; try { return await Vault.dec(Vault.key, s); } catch (e) { return ''; } };
-  const primary = {}; S.creds.forEach(x => { if (x.portal === PORTALS[0] && !primary[x.companyId]) primary[x.companyId] = x; });
   const coRows = [];
   for (const c of S.companies) {
     const o = {}; COMPANY_XL.forEach(f => o[f.l] = f.t === 'date' ? fdp(c[f.k]) : (c[f.k] ?? ''));
-    const p = primary[c.id];
-    o['اسم المستخدم'] = p ? p.username : ''; o['كلمة السر'] = p ? await dec(p.secret) : ''; o['رابط الدخول للمنظومة'] = p ? p.url : ''; o['المنظومة (قديمة/جديدة)'] = p ? p.system : '';
+    for (const b of LOGIN_BLOCKS) { const x = S.creds.find(z => z.companyId === c.id && z.portal === b.portal);
+      const v = { user: x ? x.username : '', pass: x ? await dec(x.secret) : '', url: x ? x.url : '', sys: x ? x.system : '', extra: x ? await dec(x.extra) : '' };
+      LOGIN_FLDS.forEach(([f]) => { const h = LOGIN_XL.find(z => z[0] === lk(b, f))[1]; o[h] = v[f]; }); }
     coRows.push(o);
   }
-  const base = (rows, pairs) => rows.map(x => { const c = comp(x.companyId) || {}; const o = { [ID_H]: x.id, 'اسم الشركة': c.name || '' };
-    pairs.forEach(([k, l]) => o[l] = k === 'taxNo' ? (c.taxNo || '') : (DATE_KEYS.includes(k) ? fdp(x[k]) : (x[k] ?? ''))); return o; });
-  const cr = [];
-  for (const x of S.creds) { if (primary[x.companyId] === x) continue; const c = comp(x.companyId) || {};
-    cr.push({ 'اسم الشركة': c.name || '', 'رقم التسجيل الضريبي': c.taxNo, 'البوابة': x.portal, 'المنظومة (قديمة/جديدة)': x.system, 'رابط الدخول': x.url, 'اسم المستخدم': x.username, 'كلمة السر': await dec(x.secret), 'الأكسس / رمز إضافي': await dec(x.extra), 'ملاحظات': x.notes }); }
-  const sheets = [[SHEETS.co, XL.utils.json_to_sheet(coRows)], [SHEETS.fi, XL.utils.json_to_sheet(base(S.filings, FILING_XL))], [SHEETS.cl, XL.utils.json_to_sheet(base(S.claims, CLAIM_XL))],
-    [SHEETS.ev, XL.utils.json_to_sheet(base(S.events, EVENT_XL))], [SHEETS.cr, XL.utils.json_to_sheet(cr)]];
-  sheets.forEach(([n, ws]) => { ws['!views'] = [{ RTL: true }]; XL.utils.book_append_sheet(wb, ws, n); });
+  const ws = XL.utils.json_to_sheet(coRows); ws['!views'] = [{ RTL: true, state: 'frozen', ySplit: 1, xSplit: 0 }];
+  ws['!cols'] = Object.keys(coRows[0] || {}).map(k => ({ wch: Math.min(40, Math.max(14, k.length + 2)) }));
+  XL.utils.book_append_sheet(wb, ws, SHEETS.co);
   wb.Workbook = { Views: [{ RTL: true }] };
-  XL.writeFile(wb, 'منصة الضرائب - ملف كامل - ' + fdp(today()) + '.xlsx');
+  XL.writeFile(wb, 'منصة الضرائب - بيانات الشركات - ' + fdp(today()) + '.xlsx');
   if (withSecrets) confirmBox('الملف يحتوي كلمات السر غير مشفرة.\nاحذفه من الجهاز بعد الاستخدام ولا ترسله على واتساب أو إيميل.', 'حسنًا');
 }
 async function dataTemplate() {
   const XL = await xlsx(); const wb = XL.utils.book_new();
   const add = (name, heads, sample) => { const ws = XL.utils.aoa_to_sheet([heads, sample]); ws['!views'] = [{ RTL: true }]; XL.utils.book_append_sheet(wb, ws, name); };
   add(SHEETS.co, COMPANY_XL.map(f => f.l).concat(LOGIN_XL.map(x => x[1])),
-    COMPANY_XL.map(f => ({ name: 'شركة مثال', taxNo: '100-200-300', regime: 'عام', hasVat: 'نعم', hasIncome: 'نعم', returnFee: '3000', feeAgreement: 'شهريًا' }[f.k] || '')).concat(['user.name', 'P@ssw0rd', '', 'جديدة']));
-  add(SHEETS.fi, [ID_H].concat(FILING_XL.map(x => x[1])), [''].concat(['100-200-300', T.VAT, '2026-11', '31-12-2026', 'لم يبدأ', '', '', '', '', '', '', '', '']));
-  add(SHEETS.cl, [ID_H].concat(CLAIM_XL.map(x => x[1])), ['', '100-200-300', 'ضريبة قيمة مضافة مستحقة', 'قيمة مضافة', '2026-11', '50000', '0', '31-12-2026', 'مفتوحة', '']);
-  add(SHEETS.ev, [ID_H].concat(EVENT_XL.map(x => x[1])), ['', '100-200-300', 'متابعة مع العميل', '20-12-2026', 'متابعة', 'لا', '']);
-  add(SHEETS.cr, CRED_XL.map(x => x[1]), ['100-200-300', PORTALS[1], 'جديدة', '', 'user.name', 'P@ssw0rd', '', '']);
+    COMPANY_XL.map(f => ({ name: 'شركة مثال', taxNo: '100-200-300', regime: 'عام', hasVat: 'نعم', hasIncome: 'نعم', returnFee: '3000', feeAgreement: 'شهريًا' }[f.k] || '')).concat(LOGIN_XL.map(x => x[0] === '_user' ? 'user.name' : x[0] === '_pass' ? 'P@ssw0rd' : x[0] === '_sys' ? 'جديدة' : '')));
   XL.writeFile(wb, 'نموذج الاستيراد الكامل.xlsx');
 }
 
@@ -1631,8 +1625,7 @@ function buildPlan(wb) {
         if (f.t === 'date') v = normDate(v); else if (f.o === YN) v = normYN(v); else if (['phone', 'phone2'].includes(f.k)) v = normPhone(v); else if (f.t === 'number') v = nn(v); else v = String(v).trim();
         if (f.k === 'regime') v = /تسهيل|مبسط/.test(v) ? 'تسهيلات' : 'عام';
         o[f.k] = v; });
-      const L = {}; LOGIN_XL.forEach(([k]) => { if (!blank(r[k])) L[k] = String(r[k]).trim(); });
-      o._login = Object.keys(L).length ? L : null;
+      o._logins = LOGIN_BLOCKS.map(b => { const L = { portal: b.portal }; let any = false; LOGIN_FLDS.forEach(([f]) => { const v = r[lk(b, f)]; if (!blank(v)) { L[f] = String(v).trim(); any = true; } }); return any ? L : null; }).filter(Boolean);
       plan.co.push(o); fileTax[d] = true;
     });
   }
@@ -1677,8 +1670,8 @@ function buildPlan(wb) {
     plan.cr.push(o);
   });
   ['co', 'fi', 'cl', 'ev'].forEach(k => plan.stats[k] = { n: plan[k].filter(x => !x.id).length, u: plan[k].filter(x => x.id).length });
-  plan.stats.cr = { n: plan.co.filter(x => x._login).length + plan.cr.length, u: 0 };
-  plan.hasPass = plan.co.some(x => x._login && x._login._pass) || plan.cr.some(x => x.secret || x.extra);
+  plan.stats.cr = { n: plan.co.reduce((s, x) => s + (x._logins || []).length, 0) + plan.cr.length, u: 0 };
+  plan.hasPass = plan.co.some(x => (x._logins || []).some(L => L.pass || L.extra)) || plan.cr.some(x => x.secret || x.extra);
   return plan;
 }
 
@@ -1691,18 +1684,19 @@ async function applyPlan(plan) {
   const strip = o => { const x = Object.assign({}, o); Object.keys(x).forEach(k => k[0] === '_' && delete x[k]); return x; };
   busy(true);
   try {
-    const logins = plan.co.filter(o => o._login).map(o => ({ tax: normTax(o.taxNo), L: o._login }));
+    const logins = plan.co.filter(o => (o._logins || []).length).map(o => ({ tax: normTax(o.taxNo), Ls: o._logins }));
     out.co = await chunk('COMPANIES', plan.co.map(strip), S.companies);
     out.fi = await chunk('FILINGS', plan.fi.map(o => Object.assign(strip(o), { companyId: coId(o) })), S.filings);
     out.cl = await chunk('CLAIMS', plan.cl.map(o => Object.assign(strip(o), { companyId: coId(o) })), S.claims);
     out.ev = await chunk('EVENTS', plan.ev.map(o => Object.assign(strip(o), { companyId: o._tax ? coId(o) : '' })), S.events);
     const credRows = [];
-    for (const { tax, L } of logins) { const c = S.companies.find(x => normTax(x.taxNo) === tax); if (!c) continue;
-      const ex = S.creds.find(x => x.companyId === c.id && x.portal === PORTALS[0]);
-      const row = { companyId: c.id, portal: PORTALS[0] }; if (ex) row.id = ex.id;
-      if (L._user) row.username = L._user; if (L._url) row.url = L._url; if (L._sys) row.system = normSys(L._sys);
-      if (L._pass) row.secret = await Vault.enc(Vault.key, L._pass); else if (!ex) row.secret = '';
-      credRows.push(row); }
+    for (const { tax, Ls } of logins) { const c = S.companies.find(x => normTax(x.taxNo) === tax); if (!c) continue;
+      for (const L of Ls) { const ex = S.creds.find(x => x.companyId === c.id && x.portal === L.portal);
+        const row = { companyId: c.id, portal: L.portal }; if (ex) row.id = ex.id;
+        if (L.user) row.username = L.user; if (L.url) row.url = L.url; if (L.sys) row.system = normSys(L.sys);
+        if (L.pass) row.secret = await Vault.enc(Vault.key, L.pass); else if (!ex) row.secret = '';
+        if (L.extra) row.extra = await Vault.enc(Vault.key, L.extra);
+        credRows.push(row); } }
     for (const o of plan.cr) { const row = Object.assign(strip(o), { companyId: coId(o) });
       if (row.secret) row.secret = await Vault.enc(Vault.key, row.secret); if (row.extra) row.extra = await Vault.enc(Vault.key, row.extra); credRows.push(row); }
     if (credRows.length) { if (!can('viewSecrets')) throw new Error('FORBIDDEN'); out.cr = await chunk('CREDS', credRows, S.creds); }
@@ -1712,16 +1706,16 @@ async function applyPlan(plan) {
 
 /* ---------- نافذة الاستيراد ---------- */
 function dataImport() {
-  const m = modal('📥 استيراد / تحديث من ملف Excel كامل', `<p class="mute small" style="margin-top:0">ملف واحد فيه الشيتات: الشركات، الإقرارات، المطالبات، المواعيد، بوابات أخرى (الشيت الناقص يُتجاهل).<br>
-    <b>التحديث:</b> الشركة تُطابَق برقم التسجيل، والإقرار بـ (الشركة + النوع + الفترة)، وباقي الشيتات بعمود المعرّف. الخانات الفارغة <b>لا تمسح</b> البيانات الموجودة، والمكتوب في الملف يحل محل المخزّن.<br>
-    اليوزر والباسورد في شيت «الشركات» بتتشفر قبل الحفظ.</p>
+  const m = modal('📥 استيراد / تحديث من ملف Excel كامل', `<p class="mute small" style="margin-top:0">ملف واحد وشيت واحد: <b>صف لكل شركة</b> بكل الخانات، وأول عمود <b>رقم التسجيل الضريبي (9 أرقام)</b> هو المفتاح: لو موجود يتحدّث، ولو جديد يُضاف، ولا يتكرر أبدًا.<br>
+    <b>التحديث:</b> الخانات الفارغة <b>لا تمسح</b> البيانات الموجودة، والمكتوب في الملف يحل محل المخزّن.<br>
+    اليوزر والباسورد (لأربع منظومات) بيتشفروا قبل الحفظ.</p>
     <div class="btns"><button class="btn ghost" onclick="dataTemplate()">⬇️ تنزيل النموذج</button><button class="btn gold" id="ipick">📂 اختيار ملف Excel</button></div><div id="iprev" style="margin-top:12px"></div>`, '', { wide: true });
   $('#ipick', m).onclick = () => pickFile('.xlsx,.xls', async file => {
     try {
       const XL = await xlsx(); const wb = XL.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
       const plan = buildPlan(wb); const st = plan.stats; const tot = ['co', 'fi', 'cl', 'ev', 'cr'].reduce((s, k) => s + st[k].n + st[k].u, 0);
       const line = (k, l) => `<tr><td>${l}</td><td class="num">${st[k].n}</td><td class="num">${st[k].u}</td></tr>`;
-      $('#iprev', m).innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشيت</th><th>جديد</th><th>تحديث</th></tr></thead><tbody>${line('co', 'الشركات')}${line('fi', 'الإقرارات')}${line('cl', 'المطالبات')}${line('ev', 'المواعيد')}<tr><td>بيانات الدخول</td><td class="mute small" colspan="2">${st.cr.n} صف — يُضاف الجديد ويُحدَّث الموجود تلقائيًا</td></tr></tbody></table></div>
+      $('#iprev', m).innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشيت</th><th>جديد</th><th>تحديث</th></tr></thead><tbody>${line('co', 'الشركات (المفتاح: رقم التسجيل الضريبي)')}${st.fi.n + st.fi.u ? line('fi', 'الإقرارات') : ''}${st.cl.n + st.cl.u ? line('cl', 'المطالبات') : ''}${st.ev.n + st.ev.u ? line('ev', 'المواعيد') : ''}${st.cr.n ? '<tr><td>بيانات الدخول</td><td class="mute small" colspan="2">${st.cr.n} صف — يُضاف الجديد ويُحدَّث الموجود تلقائيًا</td></tr>' : ''}</tbody></table></div>
         ${plan.skipped.length ? `<div class="banner" style="margin:10px 0 0">⚠️ صفوف لن تُستورد (${plan.skipped.length}):<br>${plan.skipped.slice(0, 15).map(esc).join('<br>')}${plan.skipped.length > 15 ? '<br>…' : ''}</div>` : ''}
         <div class="btns" style="margin-top:10px"><button class="btn gold" id="igo" ${tot ? '' : 'disabled'}>✅ تنفيذ الاستيراد والتحديث</button></div>`;
       $('#igo', m).onclick = async () => {
@@ -1738,8 +1732,8 @@ function importDialog() { dataImport(); }
 function exportExcel() { dataExport(false); }
 function dataCardHtml() {
   return `<div class="card"><h3>📦 استيراد وتصدير — ملف واحد</h3>
-    <p class="mute small" style="margin-top:0">كل بيانات المنصة في ملف Excel واحد: تصدّره، تعدّل عليه، وتستورده فيتحدث الموجود ويُضاف الجديد.</p>
-    <div class="btns">${can('export') ? '<button class="btn" onclick="dataExport(false)">📤 تصدير الملف الكامل</button>' : ''}
+    <p class="mute small" style="margin-top:0">ملف Excel واحد بصف لكل شركة وكل الخانات، ورقم التسجيل الضريبي هو المفتاح اللي يمنع التكرار: تصدّره، تعدّل عليه، وتستورده فيتحدث الموجود ويُضاف الجديد.</p>
+    <div class="btns">${can('export') ? '<button class="btn" onclick="dataExport(false)">📤 تصدير ملف الشركات</button>' : ''}
       ${can('export') && can('viewSecrets') ? '<button class="btn ghost" onclick="dataExport(true)">🔓 تصدير مع كلمات السر</button>' : ''}
       ${can('edit') ? '<button class="btn gold" onclick="dataImport()">📥 استيراد / تحديث من ملف</button>' : ''}<button class="btn ghost" onclick="dataTemplate()">⬇️ نموذج فارغ</button></div>
     <p class="mute small" style="margin-bottom:0">«التصدير مع كلمات السر» يضع الباسوردات غير مشفرة داخل الملف (يطلب مفتاح الخزنة) — احذف الملف بعد الاستخدام.</p></div>`;
