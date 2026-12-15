@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>منصة متابعة الضرائب</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.8/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.8/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.8/800.css">
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#13294b; --navy3:#1d3a66; --gold:#c9a227; --gold2:#e5c766; --goldbg:#fbf4dc;
+  --bg:#f3f5f9; --card:#ffffff; --line:#e3e7ef; --text:#14213d; --mute:#6b7690;
+  --ok:#067647; --okbg:#dcfae6; --warn:#b54708; --warnbg:#fef0c7; --bad:#b42318; --badbg:#fee4e2; --info:#175cd3; --infobg:#d1e9ff;
+  --r:14px; --sh:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+  --font:'Mohammad Bold Art 1','Cairo',Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--info);text-decoration:none}
+.hidden{display:none!important}
+/* ===== Login ===== */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(1200px 600px at 80% -10%,#24467a 0,transparent 60%),linear-gradient(160deg,#0b1f3a,#071427)}
+.login-card{width:100%;max-width:440px;background:rgba(255,255,255,.97);border-radius:22px;padding:30px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:4px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.emblem{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);flex:none}
+.brand h1{font-size:18px;margin:0;color:var(--navy);line-height:1.3}
+.brand small{color:var(--mute);font-size:12.5px}
+.demo-note{background:var(--goldbg);border:1px dashed var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0;color:#6b5310}
+/* ===== Layout ===== */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:250px;flex:none;background:linear-gradient(180deg,var(--navy),#081830);color:#dbe4f3;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px;z-index:40}
+.sidebar .brand h1{color:#fff;font-size:15px}
+.sidebar .brand small{color:#9fb0cc}
+.nav{display:flex;flex-direction:column;gap:3px;margin-top:6px;overflow:auto}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#c9d5ea;font-weight:600}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a.active{background:linear-gradient(90deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#fff;box-shadow:inset -3px 0 0 var(--gold)}
+.nav .ic{width:22px;text-align:center}
+.nav .sep{height:1px;background:rgba(255,255,255,.08);margin:8px 4px}
+.side-foot{margin-top:auto;font-size:12px;color:#8ea0bf;padding:8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,245,249,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 22px;display:flex;align-items:center;gap:12px}
+.topbar h2{margin:0;font-size:18px;color:var(--navy);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{border:1px solid var(--line);background:#fff;border-radius:10px;height:38px;min-width:38px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+.icon-btn:hover{border-color:var(--gold)}
+.icon-btn.unlocked{background:var(--okbg);border-color:#75e0a7;color:var(--ok)}
+.content{padding:20px 22px 90px;max-width:1400px;width:100%;margin:0 auto}
+.bottom-nav{display:none}
+.demo-bar{background:var(--gold);color:var(--navy);text-align:center;font-size:12.5px;font-weight:700;padding:4px 8px}
+/* ===== Components ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:16px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.card h3 .sp{flex:1}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh);cursor:pointer;position:relative;overflow:hidden}
+.kpi:before{content:'';position:absolute;inset:0 0 auto auto;width:4px;height:100%;background:var(--c,var(--navy))}
+.kpi .v{font-size:24px;font-weight:800;color:var(--c,var(--navy));line-height:1.2}
+.kpi .l{font-size:12.5px;color:var(--mute);font-weight:600}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:.15s}
+.btn:hover{background:var(--navy3)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold);color:var(--navy)}
+.btn.ghost{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--gold);background:#fffdf5}
+.btn.danger{background:#fff;color:var(--bad);border-color:#fda29b}
+.btn.ok{background:var(--ok);border-color:var(--ok)}
+.btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#eef1f6;color:#475467}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.info{background:var(--infobg);color:var(--info)}.chip.gold{background:var(--goldbg);color:#7a5b00}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#98a2b3}
+.dot.ok{background:#17b26a}.dot.warn{background:#f79009}.dot.bad{background:#f04438}.dot.info{background:#2e90fa}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1;min-width:180px}
+.inp,select.inp,textarea.inp{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:8px 11px;background:#fff;outline:none;min-height:40px}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.18)}
+textarea.inp{min-height:84px;resize:vertical}
+.inp.sm{min-height:34px;padding:4px 8px;width:auto}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{background:#f6f8fb;color:#344054;font-weight:700;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+.tbl td{padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:#fffdf3}
+.tbl .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .nowrap{white-space:nowrap}
+.mute{color:var(--mute)}.small{font-size:12.5px}.bold{font-weight:800}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.list-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #eef1f5;cursor:pointer}
+.list-item:last-child{border-bottom:0}
+.list-item:hover{background:#fffdf3}
+.list-item .t{flex:1;min-width:0}
+.list-item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.date-pill{min-width:92px;text-align:center;font-size:12.5px;font-weight:700;border-radius:8px;padding:3px 6px;background:#f2f4f7}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.tab{padding:9px 14px;cursor:pointer;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
+.tab.active{color:var(--navy);border-bottom-color:var(--gold)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 18px}
+.kv div{border-bottom:1px dashed #e7eaf0;padding-bottom:6px}
+.kv span{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.kv b{font-weight:700;word-break:break-word}
+.co-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.co-head .ttl{flex:1;min-width:220px}
+.co-head h1{margin:0;font-size:21px;color:var(--navy)}
+.cred{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#fff,#fbfcfe)}
+.cred .row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.cred .lab{color:var(--mute);font-size:12px;width:92px}
+.cred code{font-family:ui-monospace,Consolas,monospace;background:#f2f4f7;border-radius:6px;padding:2px 8px;direction:ltr;unicode-bidi:embed;font-size:13.5px}
+.note-box{white-space:pre-wrap;background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+/* Calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dow{text-align:center;font-weight:700;color:var(--mute);font-size:12.5px}
+.cal .day{min-width:0;min-height:92px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 6px;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.cal .day.out{opacity:.45}
+.cal .day.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.cal .day.sel{background:#fffbea}
+.cal .day .n{font-weight:800;font-size:13px}
+.cal .ev{font-size:11px;border-radius:5px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#eef1f6}
+.cal .ev.bad{background:var(--badbg);color:var(--bad)}.cal .ev.warn{background:var(--warnbg);color:var(--warn)}.cal .ev.info{background:var(--infobg);color:var(--info)}.cal .ev.ok{background:var(--okbg);color:var(--ok)}
+.cal .more{font-size:11px;color:var(--mute)}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(7,20,39,.55);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;box-shadow:0 30px 80px rgba(0,0,0,.3);border-top:4px solid var(--gold);animation:pop .16s ease-out}
+.modal.wide{max-width:920px}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .mh h3{margin:0;font-size:16.5px;color:var(--navy);flex:1}
+.modal .mb{padding:16px 18px}
+.modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap}
+.x{border:0;background:#f2f4f7;border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:16px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#344054;margin-bottom:3px}
+.field.full{grid-column:1/-1}
+.form-sec{grid-column:1/-1;font-weight:800;color:var(--navy);border-bottom:2px solid var(--goldbg);padding-bottom:4px;margin-top:8px}
+.req{color:var(--bad)}
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.checks label{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer}
+.toast-box{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600;max-width:90vw}
+.toast.err{background:var(--bad)}
+.loading{position:fixed;inset:0;background:rgba(255,255,255,.5);z-index:150;display:flex;align-items:center;justify-content:center}
+.spin{width:42px;height:42px;border:4px solid #e7eaf0;border-top-color:var(--gold);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--goldbg);border:1px solid #f1d98a;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.banner .grow{flex:1}
+.code-show{font-size:28px;font-weight:800;letter-spacing:4px;text-align:center;direction:ltr;background:var(--goldbg);border:2px dashed var(--gold);border-radius:12px;padding:12px;color:var(--navy)}
+.badges{display:flex;flex-wrap:wrap;gap:4px}
+/* ===== Portal ===== */
+.portal-top{background:linear-gradient(160deg,var(--navy),#0e2850);color:#fff;padding:18px 18px 54px}
+.portal-top .in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.portal-body{max-width:900px;margin:-40px auto 0;padding:0 14px 40px}
+.portal-body .list-item .t b{white-space:normal}
+/* ===== Print ===== */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+}
+.pdoc{width:210mm;min-height:296mm;padding:14mm 14mm 16mm;position:relative;font-size:12.5px;color:#111;background:#fff;overflow:hidden;page-break-after:always}
+.pdoc:last-child{page-break-after:auto}
+.pdoc .wm{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:58px;font-weight:800;color:rgba(11,31,58,.05);white-space:nowrap;pointer-events:none}
+.pdoc .ph{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:14px}
+.pdoc .ph h1{margin:0;font-size:17px;color:var(--navy)}
+.pdoc h2{font-size:15px;color:var(--navy);margin:14px 0 6px}
+.pdoc table{width:100%;border-collapse:collapse;margin:6px 0}
+.pdoc th{background:var(--navy);color:#fff;padding:5px 6px;font-size:11.5px;text-align:right}
+.pdoc td{border:1px solid #d5d9e2;padding:5px 6px;font-size:11.5px}
+.pdoc .pf{position:absolute;bottom:8mm;left:14mm;right:14mm;border-top:1px solid #d5d9e2;padding-top:5px;font-size:10.5px;color:#555;display:flex;justify-content:space-between}
+.pdoc .box{border:1px solid #d5d9e2;border-radius:8px;padding:8px 10px;margin:8px 0}
+.pdoc .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.pdoc .tot{font-size:15px;font-weight:800;color:var(--navy)}
+@media print{ .pdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+/* ===== Responsive ===== */
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .sidebar{position:fixed;right:0;top:0;transform:translateX(105%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:-10px 0 30px rgba(0,0,0,.3)}
+  .sidebar.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+  .topbar{padding:10px 12px}
+  .content{padding:14px 12px 96px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form-grid{grid-template-columns:1fr}
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(11,31,58,.97);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .bottom-nav a{color:#b9c6de;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:58px}
+  .bottom-nav a .ic{font-size:19px;line-height:1.2}
+  .bottom-nav a.active{color:var(--gold2)}
+  .cal .day{min-height:54px;padding:3px}
+  .cal .ev{display:none}
+  .cal .cnt{display:flex!important}
+  .hide-m{display:none!important}
+  .modal-bg{padding:0;align-items:flex-end}
+  .modal{border-radius:18px 18px 0 0;max-height:94vh;overflow:auto}
+}
+.cal .cnt{display:none;gap:2px;flex-wrap:wrap}
+@media (min-width:901px){.show-m{display:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="printArea"></div>
+<div class="toast-box" id="toasts"></div>
+<script>
+/* =====================================================================
+   منصة متابعة الضرائب — مكتب محمود سالم للمحاسبة والمراجعة
+   الإعداد: ضع رابط الـ Web app بتاع Apps Script في API_URL.
+   لو API_URL فاضي المنصة بتشتغل «وضع تجربة» ببيانات وهمية.
+   ===================================================================== */
+const CONFIG = {
+  API_URL: '',          // ← الصق هنا رابط Web app (ينتهي بـ /exec)
+  PORTAL_URL: ''        // اختياري: رابط بوابة الممول، وإلا تُستخدم نفس الصفحة + ?portal
+};
+const DEMO = !CONFIG.API_URL;
+
+/* ============================ أدوات عامة ============================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MON_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const Q_AR = ['الربع الأول', 'الربع الثاني', 'الربع الثالث', 'الربع الرابع'];
+const DOW_AR = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function today() { return iso(new Date()); }
+function pd(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function fdp(s) { const d = pd(s); if (!d) return ''; return String(d.getDate()).padStart(2, '0') + '-' + MON_EN[d.getMonth()] + '-' + d.getFullYear(); }
+function fd(s) { const x = fdp(s); return x ? '\u2066' + x + '\u2069' : '—'; }
+function fdt(s) { if (!s) return '—'; const t = String(s).match(/T(\d{2}:\d{2})/); return '\u2066' + fdp(s) + (t ? ' ' + t[1] : '') + '\u2069'; }
+function daysLeft(s) { const d = pd(s); if (!d) return null; return Math.round((d - pd(today())) / 86400000); }
+function addDays(s, n) { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); }
+function eom(y, m) { return iso(new Date(y, m, 0)); }
+function num(n) { const x = Number(String(n ?? '').replace(/[,\s]/g, '')); return isNaN(x) ? 0 : x; }
+function money(n) { if (n === '' || n === null || n === undefined) return '—'; const x = num(n); return x.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function periodLabel(p) {
+  p = String(p || ''); let m = p.match(/^(\d{4})-(\d{2})$/);
+  if (m) return MON_AR[+m[2] - 1] + ' ' + m[1];
+  m = p.match(/^(\d{4})-Q([1-4])$/); if (m) return Q_AR[+m[2] - 1] + ' ' + m[1];
+  if (/^\d{4}$/.test(p)) return 'سنة ' + p;
+  return p;
+}
+function normTax(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(s || '').trim(); }
+function taxOwner(s, exceptId) { const d = normTax(s); return d ? S.companies.find(c => c.id !== exceptId && normTax(c.taxNo) === d) : null; }
+function waNumber(p) {
+  let d = String(p || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = '2' + d;
+  else if (d.length === 10 && d.startsWith('1')) d = '20' + d;
+  return d;
+}
+function relDays(s) {
+  const n = daysLeft(s); if (n === null) return '';
+  if (n === 0) return 'اليوم'; if (n === 1) return 'غدًا'; if (n === -1) return 'أمس';
+  return n > 0 ? 'بعد ' + n + ' يوم' : 'متأخر ' + (-n) + ' يوم';
+}
+function sevOf(s, warnDays = 7) { const n = daysLeft(s); if (n === null) return ''; if (n < 0) return 'bad'; if (n <= warnDays) return 'warn'; return 'info'; }
+function randCode(n = 8) {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const a = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(a, x => A[x % A.length]).join('');
+}
+function b64e(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function b64d(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function ssSet(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } }
+function debounce(fn, ms = 250) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), err ? 5200 : 3000);
+}
+let loadingCount = 0;
+function busy(on) {
+  loadingCount += on ? 1 : -1; if (loadingCount < 0) loadingCount = 0;
+  let el = $('#loading');
+  if (loadingCount && !el) { el = document.createElement('div'); el.id = 'loading'; el.className = 'loading'; el.innerHTML = '<div class="spin"></div>'; document.body.appendChild(el); }
+  if (!loadingCount && el) el.remove();
+}
+function modal(title, body, foot = '', opts = {}) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''}"><div class="mh"><h3>${title}</h3><button class="x" data-close>✕</button></div><div class="mb">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+  document.body.appendChild(bg);
+  bg.addEventListener('mousedown', e => { if (e.target === bg && !opts.sticky) bg.remove(); });
+  bg.querySelector('[data-close]').onclick = () => { bg.remove(); opts.onClose && opts.onClose(); };
+  return bg;
+}
+function confirmBox(msg, okText = 'تأكيد', danger = false) {
+  return new Promise(res => {
+    const m = modal('تأكيد', `<div style="white-space:pre-wrap">${msg}</div>`,
+      `<button class="btn ${danger ? 'danger' : ''}" data-ok>${okText}</button><button class="btn ghost" data-no>إلغاء</button>`, { onClose: () => res(false) });
+    m.querySelector('[data-ok]').onclick = () => { m.remove(); res(true); };
+    m.querySelector('[data-no]').onclick = () => { m.remove(); res(false); };
+  });
+}
+function errMsg(e) {
+  const s = String((e && e.message) || e || '');
+  const map = {
+    AUTH: 'انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى.', BAD_LOGIN: 'بيانات الدخول غير صحيحة.',
+    LOCKED: 'تم إيقاف الدخول مؤقتًا بعد محاولات خاطئة متكررة. حاول بعد 15 دقيقة.',
+    FORBIDDEN: 'ليست لديك صلاحية لهذا الإجراء.', WEAK_PASSWORD: 'كلمة السر قصيرة: 8 أحرف على الأقل للمستخدمين، و6 للرقم السري للممول.',
+    USERNAME_TAKEN: 'اسم المستخدم مستخدم من قبل.', ALREADY_SETUP: 'تم إعداد المنصة من قبل.', BAD_SETUP_CODE: 'كود الإعداد غير صحيح.',
+    NOT_SETUP: 'لم يتم تشغيل الدالة setupDatabase في Apps Script بعد.', NOT_ENCRYPTED: 'لا يمكن حفظ كلمة سر غير مشفرة.',
+    NOT_FOUND: 'العنصر غير موجود.', CANT_DEMOTE_SELF: 'لا يمكنك إيقاف حسابك أو سحب صلاحية المدير منه.', TOO_MANY: 'عدد الصفوف كبير جدًا، قسّم الملف.',
+    BAD_REQUEST: 'بيانات ناقصة أو غير صحيحة.', UNKNOWN_ACTION: 'إصدار السيرفر أقدم من الواجهة، حدّث ملف Code.gs.'
+  };
+  if (s.startsWith('DUP_TAXNO:')) return 'رقم التسجيل الضريبي مسجل بالفعل لشركة: ' + s.slice(10);
+  if (s.startsWith('BAD_TAXNO:')) return 'رقم التسجيل الضريبي يجب أن يتكون من 9 أرقام' + (s.slice(10) ? ' — ' + s.slice(10) : '.');
+  if (s.startsWith('DUP_IN_FILE:')) return 'رقم التسجيل الضريبي ' + s.slice(12) + ' مكرر أكثر من مرة داخل الملف.';
+  if (map[s]) return map[s];
+  if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return 'تعذر الاتصال بالسيرفر. تحقق من الإنترنت أو من رابط Apps Script.';
+  return 'حدث خطأ: ' + s;
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function fileToB64(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('تعذر تحميل مكتبة Excel')); document.head.appendChild(s); });
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('تم النسخ'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('تم النسخ'); }
+}
+
+/* ============================ الخزنة (التشفير) ============================ */
+const Vault = {
+  key: null, timer: null,
+  async derive(pass, saltB64) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(saltB64), iterations: 310000, hash: 'SHA-256' }, base,
+      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async enc(key, text) {
+    if (!text) return '';
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+    return 'v1:' + b64e(iv) + ':' + b64e(new Uint8Array(ct));
+  },
+  async dec(key, s) {
+    if (!s || !String(s).startsWith('v1:')) return '';
+    const p = s.split(':');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(p[1]) }, key, b64d(p[2]));
+    return new TextDecoder().decode(pt);
+  },
+  async create(pass) {
+    const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await this.derive(pass, salt);
+    return { salt, key, check: await this.enc(key, 'VAULT-OK') };
+  },
+  async test(pass) {
+    const key = await this.derive(pass, S.settings.vaultSalt);
+    try { return (await this.dec(key, S.settings.vaultCheck)) === 'VAULT-OK' ? key : null; } catch (e) { return null; }
+  },
+  async unlock(pass) { const k = await this.test(pass); if (!k) return false; this.key = k; this.touch(); updateLock(); return true; },
+  lock() { this.key = null; clearTimeout(this.timer); updateLock(); },
+  touch() { clearTimeout(this.timer); if (this.key) this.timer = setTimeout(() => { this.lock(); toast('تم قفل الخزنة تلقائيًا بعد 15 دقيقة'); }, 15 * 60 * 1000); },
+  async ensure() { if (this.key) { this.touch(); return true; } return unlockDialog(); }
+};
+function unlockDialog() {
+  return new Promise(res => {
+    const m = modal('🔐 فتح خزنة كلمات السر',
+      `<p class="mute small" style="margin-top:0">أدخل «مفتاح الخزنة» لعرض أو حفظ كلمات سر الممولين. المفتاح لا يُرسل للسيرفر ولا يُحفظ على الجهاز، وتُقفل الخزنة تلقائيًا بعد 15 دقيقة.</p>
+       <div class="field"><label>مفتاح الخزنة</label><input type="password" class="inp" id="vk" autocomplete="off"></div>
+       ${DEMO ? '<div class="demo-note">وضع التجربة: المفتاح هو <b>demo1234</b></div>' : ''}`,
+      `<button class="btn gold" id="vkOk">فتح</button><button class="btn ghost" data-close2>إلغاء</button>`, { onClose: () => res(false) });
+    const go = async () => {
+      const b = $('#vkOk', m); b.disabled = true; b.textContent = 'جارٍ التحقق...';
+      const ok = await Vault.unlock($('#vk', m).value);
+      if (ok) { m.remove(); toast('تم فتح الخزنة'); res(true); }
+      else { b.disabled = false; b.textContent = 'فتح'; toast('مفتاح الخزنة غير صحيح', 1); }
+    };
+    $('#vkOk', m).onclick = go; $('#vk', m).onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('[data-close2]', m).onclick = () => { m.remove(); res(false); };
+    setTimeout(() => $('#vk', m).focus(), 50);
+  });
+}
+function updateLock() { const b = $('#lockBtn'); if (!b) return; b.classList.toggle('unlocked', !!Vault.key); b.innerHTML = Vault.key ? '🔓<span class="hide-m"> الخزنة مفتوحة</span>' : '🔒<span class="hide-m"> الخزنة</span>'; }
+['click', 'keydown'].forEach(ev => document.addEventListener(ev, () => Vault.key && Vault.touch(), { passive: true }));
+
+/* ============================ الاتصال بالسيرفر ============================ */
+const S = { token: null, me: null, companies: [], filings: [], claims: [], events: [], docs: [], creds: [], users: [], settings: {} };
+
+async function api(action, data = {}, opt = {}) {
+  const payload = Object.assign({ action, token: S.token }, data);
+  if (!opt.silent) busy(true);
+  try {
+    let j;
+    if (DEMO) j = await Mock.handle(JSON.parse(JSON.stringify(payload)));
+    else {
+      const r = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' });
+      j = await r.json();
+    }
+    if (!j.ok) {
+      if (j.error === 'AUTH' && S.token && !String(action).startsWith('client')) { setTimeout(() => logout(true), 0); }
+      throw new Error(j.error || 'ERR');
+    }
+    return j;
+  } finally { if (!opt.silent) busy(false); }
+}
+
+/* ============================ الثوابت ============================ */
+const YN = ['نعم', 'لا'];
+const T = {
+  INC: 'إقرار ضريبة الدخل السنوي', VAT: 'إقرار القيمة المضافة', PAY: 'نموذج 4 أجور ومرتبات',
+  WHT: 'نموذج 41 خصم وإضافة', PAYM: 'سداد ضريبة المرتبات الشهرية', OTHER: 'إقرار آخر'
+};
+const FILING_TYPES = Object.values(T);
+const STATUSES = ['لم يبدأ', 'جارٍ العمل', 'بانتظار بيانات العميل', 'جاهز للتقديم', 'تم التقديم', 'لا يلزم'];
+const DONE = ['تم التقديم', 'لا يلزم'];
+const STATUS_CLS = { 'لم يبدأ': '', 'جارٍ العمل': 'info', 'بانتظار بيانات العميل': 'warn', 'جاهز للتقديم': 'gold', 'تم التقديم': 'ok', 'لا يلزم': '' };
+const CLAIM_STATUSES = ['مفتوحة', 'مسددة جزئيًا', 'مسددة', 'ملغاة'];
+const CLAIM_CLS = { 'مفتوحة': 'warn', 'مسددة جزئيًا': 'info', 'مسددة': 'ok', 'ملغاة': '' };
+const LEGAL_FORMS = ['شركة ذات مسؤولية محدودة', 'شركة الشخص الواحد', 'شركة مساهمة', 'شركة توصية بسيطة', 'شركة تضامن', 'منشأة فردية', 'مهنة حرة', 'فرع شركة أجنبية', 'أخرى'];
+const INDIVIDUAL_FORMS = ['منشأة فردية', 'مهنة حرة'];
+const REGIMES = ['عام', 'تسهيلات'];
+const PORTALS = ['بوابة مصلحة الضرائب (الإقرارات)', 'منظومة الفاتورة الإلكترونية', 'منظومة الإيصال الإلكتروني', 'منظومة الأجور والمرتبات',
+  'التأمينات الاجتماعية', 'الختم الإلكتروني / التوكن', 'البريد الإلكتروني للشركة', 'أخرى'];
+const EVENT_KINDS = ['متابعة', 'تجديد', 'موعد فحص', 'موعد مأمورية', 'داخلي', 'أخرى'];
+const DEFAULT_RULES = {
+  VAT: { offset: 1, day: 0 }, VATQ: { offset: 1, day: 0 }, PAY: { offset: 1, day: 0 }, WHT: { offset: 1, day: 0 },
+  INC_CO: { month: 4, day: 30 }, INC_IND: { month: 3, day: 31 }
+};
+const DOC_FIELDS = [['crExpiry', 'تجديد السجل التجاري', '📄'], ['taxCardExpiry', 'تجديد البطاقة الضريبية', '🪪'],
+  ['esealExpiry', 'انتهاء الختم الإلكتروني', '🔐'], ['etaSubExpiry', 'تجديد اشتراك منظومة الضرائب', '🌐']];
+
+const userOpts = () => [''].concat(S.users.filter(u => u.active === 'نعم').map(u => u.name));
+const COMPANY_FIELDS = [
+  { sec: 'البيانات الأساسية' },
+  { k: 'name', l: 'اسم الشركة / الممول', req: 1, full: 1 },
+  { k: 'ownerName', l: 'اسم المالك / المدير المسؤول' },
+  { k: 'legalForm', l: 'الشكل القانوني', t: 'select', o: [''].concat(LEGAL_FORMS) },
+  { k: 'taxNo', l: 'رقم التسجيل الضريبي (9 أرقام)', req: 1, ph: '000-000-000' },
+  { k: 'fileNo', l: 'رقم الملف الضريبي' },
+  { k: 'taxOffice', l: 'المأمورية' },
+  { k: 'activity', l: 'النشاط' },
+  { k: 'assignedTo', l: 'الزميل المسؤول', t: 'select', o: userOpts },
+  { sec: 'التواصل' },
+  { k: 'contactPerson', l: 'مسؤول التواصل' },
+  { k: 'phone', l: 'رقم الموبايل / واتساب' },
+  { k: 'phone2', l: 'رقم آخر' },
+  { k: 'email', l: 'البريد الإلكتروني' },
+  { k: 'waGroup', l: 'له جروب واتساب؟', t: 'select', o: YN },
+  { k: 'waLink', l: 'لينك جروب الواتساب' },
+  { sec: 'الالتزامات الضريبية' },
+  { k: 'regime', l: 'النظام الضريبي', t: 'select', o: REGIMES, hint: 'تسهيلات = النظام المبسط (ق 6 لسنة 2025)' },
+  { k: 'hasIncome', l: 'إقرار ضريبة الدخل السنوي', t: 'select', o: YN },
+  { k: 'hasVat', l: 'مسجل قيمة مضافة', t: 'select', o: YN },
+  { k: 'vatRegDate', l: 'تاريخ التسجيل في القيمة المضافة', t: 'date' },
+  { k: 'hasPayroll', l: 'أجور ومرتبات', t: 'select', o: YN },
+  { k: 'hasWht', l: 'خصم وإضافة (نموذج 41)', t: 'select', o: YN },
+  { k: 'hasEinvoice', l: 'مسجل في الفاتورة الإلكترونية', t: 'select', o: YN },
+  { k: 'hasEreceipt', l: 'مسجل في الإيصال الإلكتروني', t: 'select', o: YN },
+  { k: 'dataUpdate', l: 'محدّث بياناته على منظومة الضرائب؟', t: 'select', o: YN },
+  { k: 'dataUpdateDate', l: 'تاريخ آخر تحديث بيانات', t: 'date' },
+  { sec: 'المستندات ومواعيد التجديد' },
+  { k: 'crNo', l: 'رقم السجل التجاري' },
+  { k: 'crExpiry', l: 'تاريخ تجديد السجل التجاري', t: 'date' },
+  { k: 'taxCardNo', l: 'رقم البطاقة الضريبية' },
+  { k: 'taxCardExpiry', l: 'تاريخ تجديد البطاقة الضريبية', t: 'date' },
+  { k: 'esealExpiry', l: 'تاريخ انتهاء الختم الإلكتروني', t: 'date' },
+  { k: 'etaSubExpiry', l: 'تاريخ تجديد اشتراك منظومة الضرائب', t: 'date' },
+  { sec: 'الرصيد الضريبي' },
+  { k: 'taxBalance', l: 'الرصيد المستحق للضرائب (ج.م)', t: 'number' },
+  { k: 'balanceDate', l: 'الرصيد في تاريخ', t: 'date' },
+  { sec: 'الملاحظات' },
+  { k: 'notes', l: 'ملاحظات عامة', t: 'textarea', full: 1 },
+  { k: 'invoiceNotes', l: 'ملاحظات الفواتير', t: 'textarea', full: 1 },
+  { k: 'revenueNotes', l: 'ملاحظات أرقام الأعمال', t: 'textarea', full: 1 }
+];
+const companyOpts = () => [{ v: '', t: '— اختر الشركة —' }].concat(S.companies.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(c => ({ v: c.id, t: c.name + (c.taxNo ? ' — ' + c.taxNo : '') })));
+const FILING_FIELDS = [
+  { k: 'companyId', l: 'الشركة', t: 'select', o: companyOpts, req: 1, full: 1 },
+  { k: 'type', l: 'نوع الإقرار', t: 'select', o: FILING_TYPES, req: 1 },
+  { k: 'period', l: 'الفترة', req: 1, hint: 'شهري 2026-11 · ربع سنوي 2026-Q4 · سنوي 2025' },
+  { k: 'dueDate', l: 'آخر موعد للتقديم', t: 'date', req: 1 },
+  { k: 'status', l: 'الحالة', t: 'select', o: STATUSES },
+  { k: 'submittedDate', l: 'تاريخ التقديم', t: 'date' },
+  { k: 'refNo', l: 'رقم الإقرار / رقم القيد' },
+  { k: 'revenue', l: 'رقم الأعمال', t: 'number' },
+  { k: 'salesInvoices', l: 'فواتير المبيعات (عدد أو قيمة)' },
+  { k: 'purchases', l: 'المشتريات', t: 'number' },
+  { k: 'taxDue', l: 'الضريبة المستحقة', t: 'number' },
+  { k: 'taxPaid', l: 'المسدد', t: 'number' },
+  { k: 'notes', l: 'ملاحظات داخلية (لا تظهر للممول)', t: 'textarea', full: 1 }
+];
+const CLAIM_FIELDS = [
+  { k: 'companyId', l: 'الشركة', t: 'select', o: companyOpts, req: 1, full: 1 },
+  { k: 'title', l: 'بيان المطالبة', req: 1, full: 1, hint: 'مثال: ضريبة قيمة مضافة مستحقة عن شهر نوفمبر 2026' },
+  { k: 'taxType', l: 'نوع الضريبة', t: 'select', o: ['', 'قيمة مضافة', 'ضريبة دخل', 'أجور ومرتبات', 'خصم وإضافة', 'دمغة', 'غرامات', 'أتعاب', 'أخرى'] },
+  { k: 'period', l: 'الفترة' },
+  { k: 'amount', l: 'المبلغ (ج.م)', t: 'number', req: 1 },
+  { k: 'paid', l: 'المسدد (ج.م)', t: 'number' },
+  { k: 'dueDate', l: 'تاريخ الاستحقاق', t: 'date' },
+  { k: 'status', l: 'الحالة', t: 'select', o: CLAIM_STATUSES },
+  { k: 'notes', l: 'ملاحظات (تظهر في المطالبة المطبوعة)', t: 'textarea', full: 1 }
+];
+const EVENT_FIELDS = [
+  { k: 'title', l: 'عنوان الموعد', req: 1, full: 1 },
+  { k: 'companyId', l: 'الشركة (اختياري)', t: 'select', o: () => [{ v: '', t: '— عام / بدون شركة —' }].concat(companyOpts().slice(1)), full: 1 },
+  { k: 'date', l: 'التاريخ', t: 'date', req: 1 },
+  { k: 'kind', l: 'النوع', t: 'select', o: EVENT_KINDS, hint: '«داخلي» لا يظهر للممول' },
+  { k: 'done', l: 'تم؟', t: 'select', o: ['لا', 'نعم'] },
+  { k: 'notes', l: 'ملاحظات', t: 'textarea', full: 1 }
+];
+
+function rules() { try { return Object.assign({}, DEFAULT_RULES, JSON.parse(S.settings.rules || '{}')); } catch (e) { return DEFAULT_RULES; } }
+function dueFor(y, m, rule) {
+  let yy = y, mm = m + Number(rule.offset || 0); while (mm > 12) { mm -= 12; yy++; }
+  const last = new Date(yy, mm, 0).getDate();
+  return Number(rule.day) ? iso(new Date(yy, mm - 1, Math.min(Number(rule.day), last))) : eom(yy, mm);
+}
+const comp = id => S.companies.find(c => c.id === id);
+const compName = id => (comp(id) || {}).name || '—';
+const isOverdue = f => !DONE.includes(f.status) && f.dueDate && f.dueDate < today();
+const can = p => S.me && S.me.perms && !!S.me.perms[p];
+/* ============================ وضع التجربة (بيانات وهمية داخل المتصفح) ============================ */
+const Mock = {
+  db: null, sessions: {}, files: {},
+  async init() {
+    const t = today(); const y = +t.slice(0, 4); const m = +t.slice(5, 7);
+    const pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+    const pmKey = py + '-' + String(pm).padStart(2, '0');
+    const ppm = pm === 1 ? 12 : pm - 1, ppy = pm === 1 ? py - 1 : py;
+    const ppmKey = ppy + '-' + String(ppm).padStart(2, '0');
+    const v = await Vault.create('demo1234');
+    const uid = () => Math.random().toString(36).slice(2, 12);
+    const C = [
+      { name: 'شركة النيل للتجارة والتوريدات', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '100-200-300', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo', phone: '01001234567', ownerName: 'أ. حسام عبد الله', taxOffice: 'مأمورية شمال القاهرة', activity: 'توريدات عامة', crExpiry: addDays(t, 18), taxCardExpiry: addDays(t, 140), esealExpiry: addDays(t, 9), etaSubExpiry: addDays(t, 75), taxBalance: '18500', balanceDate: addDays(t, -3), dataUpdate: 'نعم', notes: 'العميل يرسل الفواتير أول كل شهر على الجروب.', invoiceNotes: 'فواتير المشتريات من مورد واحد رئيسي، مراجعة أكواد الأصناف GS1.', revenueNotes: 'رقم الأعمال الشهري تقريبًا 1.2 مليون.' },
+      { name: 'مؤسسة الأمل للمقاولات', legalForm: 'منشأة فردية', taxNo: '512-334-118', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'نعم', hasEreceipt: 'لا', waGroup: 'لا', phone: '01112223334', ownerName: 'م. سامح الأمل', taxOffice: 'مأمورية المطرية', activity: 'مقاولات', crExpiry: addDays(t, -5), taxCardExpiry: addDays(t, 200), esealExpiry: addDays(t, 300), dataUpdate: 'لا', notes: 'مسجل في النظام المبسط من مارس 2025.' },
+      { name: 'شركة تيرا للتكنولوجيا', legalForm: 'شركة مساهمة', taxNo: '733-120-904', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo2', phone: '01223344556', activity: 'برمجيات', crExpiry: addDays(t, 260), taxCardExpiry: addDays(t, 25), esealExpiry: addDays(t, 40), etaSubExpiry: addDays(t, 12), taxBalance: '0', dataUpdate: 'نعم' },
+      { name: 'د. أحمد سامي — عيادة أسنان', legalForm: 'مهنة حرة', taxNo: '420-118-776', regime: 'تسهيلات', hasIncome: 'نعم', hasVat: 'لا', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'لا', hasEreceipt: 'نعم', waGroup: 'لا', phone: '01099887766', crExpiry: '', taxCardExpiry: addDays(t, 90), dataUpdate: 'نعم' },
+      { name: 'شركة المطرية للصناعات الغذائية', legalForm: 'شركة ذات مسؤولية محدودة', taxNo: '615-902-331', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'نعم', hasEinvoice: 'نعم', hasEreceipt: 'نعم', waGroup: 'نعم', waLink: 'https://chat.whatsapp.com/demo3', phone: '01555666777', crExpiry: addDays(t, 33), taxCardExpiry: addDays(t, 33), esealExpiry: addDays(t, 120), etaSubExpiry: addDays(t, -2), taxBalance: '42750', balanceDate: addDays(t, -10), dataUpdate: 'لا' },
+      { name: 'شركة الفجر للاستيراد والتصدير', legalForm: 'شركة الشخص الواحد', taxNo: '288-451-009', regime: 'عام', hasIncome: 'نعم', hasVat: 'نعم', hasPayroll: 'نعم', hasWht: 'لا', hasEinvoice: 'نعم', waGroup: 'لا', phone: '01006543210', crExpiry: addDays(t, 400), taxCardExpiry: addDays(t, 400), esealExpiry: addDays(t, 55), dataUpdate: 'نعم' }
+    ].map((c, i) => Object.assign({ id: 'c' + (i + 1), assignedTo: i % 2 ? 'أ. محمد مصطفى' : 'أ. أسامة', portalEnabled: i === 0 ? 'نعم' : 'لا', portalCodeHash: i === 0 ? 'NILE2026' : '', createdAt: t, updatedAt: t + 'T10:00:00', updatedBy: 'المدير' }, c));
+    const F = [];
+    const add = (cid, type, period, due, status, extra = {}) => F.push(Object.assign({ id: uid(), companyId: cid, type, period, dueDate: due, status, submittedDate: status === 'تم التقديم' ? addDays(due, -6) : '' }, extra));
+    const dueM = key => { const [a, b] = key.split('-').map(Number); return dueFor(a, b, DEFAULT_RULES.VAT); };
+    ['c1', 'c3', 'c5', 'c6'].forEach((cid, i) => {
+      add(cid, T.VAT, ppmKey, dueM(ppmKey), i === 1 ? 'جارٍ العمل' : 'تم التقديم', { revenue: String(900000 + i * 150000), taxDue: String(52000 + i * 4000), taxPaid: i === 1 ? '' : String(52000 + i * 4000), refNo: i === 1 ? '' : 'VAT-' + (7810 + i), fileId: i === 0 ? 'demoPdf' : '', fileName: i === 0 ? 'اقرار القيمة المضافة.pdf' : '' });
+      add(cid, T.VAT, pmKey, dueM(pmKey), ['جارٍ العمل', 'لم يبدأ', 'بانتظار بيانات العميل', 'جاهز للتقديم'][i]);
+    });
+    add('c1', T.INC, String(y - 1), iso(new Date(y, 3, 30)), 'تم التقديم', { revenue: '15200000', taxDue: '204300', taxPaid: '204300', refNo: 'INC-61877' });
+    add('c1', T.INC, String(y - 2), iso(new Date(y - 1, 3, 30)), 'تم التقديم', { revenue: '13850000', taxDue: '186400', taxPaid: '186400', refNo: 'INC-55120', fileId: 'demoPdf', fileName: 'اقرار الدخل.pdf' });
+    add('c2', T.INC, String(y - 1), iso(new Date(y, 2, 31)), 'تم التقديم', { revenue: '3400000', taxDue: '34000', taxPaid: '34000', refNo: 'INC-60112' });
+    add('c4', T.INC, String(y - 1), iso(new Date(y, 2, 31)), 'بانتظار بيانات العميل');
+    add('c3', T.PAY, y + '-Q' + Math.ceil(m / 3), dueFor(y, Math.ceil(m / 3) * 3, DEFAULT_RULES.PAY), 'لم يبدأ');
+    add('c5', T.WHT, y + '-Q' + Math.ceil(m / 3), dueFor(y, Math.ceil(m / 3) * 3, DEFAULT_RULES.WHT), 'لم يبدأ');
+    const creds = [
+      ['c1', PORTALS[0], 'nile.trading', 'Nile@2026#', ''], ['c1', PORTALS[1], 'nile-erp', 'Inv!8892', 'CLIENT-ID: 7f3a…'],
+      ['c3', PORTALS[0], 'terra.tech', 'Terra#5511', ''], ['c5', PORTALS[1], 'matareya.food', 'Food$771', 'ACCESS-22'],
+      ['c2', PORTALS[0], 'alamal.const', 'Amal2025*', '']
+    ];
+    const CR = [];
+    for (const c of creds) CR.push({ id: uid(), companyId: c[0], portal: c[1], url: '', username: c[2], secret: await Vault.enc(v.key, c[3]), extra: await Vault.enc(v.key, c[4]), notes: '', updatedAt: t + 'T09:00:00', updatedBy: 'المدير' });
+    this.db = {
+      USERS: [
+        { id: 'u1', name: 'المدير', username: 'admin', pw: 'admin1234', role: 'admin', perms: {}, active: 'نعم', lastLogin: '' },
+        { id: 'u2', name: 'أ. محمد مصطفى', username: 'mostafa', pw: 'mostafa123', role: 'staff', perms: { edit: true, viewSecrets: true, claims: true }, active: 'نعم', lastLogin: '' },
+        { id: 'u3', name: 'أ. أسامة', username: 'osama', pw: 'osama1234', role: 'staff', perms: { edit: true }, active: 'نعم', lastLogin: '' }
+      ],
+      COMPANIES: C, FILINGS: F, CREDS: CR,
+      CLAIMS: [
+        { id: uid(), companyId: 'c1', title: 'ضريبة قيمة مضافة مستحقة عن ' + periodLabel(ppmKey), taxType: 'قيمة مضافة', period: ppmKey, amount: '52000', paid: '30000', dueDate: addDays(t, 4), status: 'مسددة جزئيًا', notes: 'يرجى السداد عبر منظومة الدفع الإلكتروني.', createdAt: t, createdBy: 'المدير' },
+        { id: uid(), companyId: 'c5', title: 'ضريبة أجور ومرتبات الربع السابق', taxType: 'أجور ومرتبات', period: '', amount: '42750', paid: '', dueDate: addDays(t, -6), status: 'مفتوحة', notes: '', createdAt: t, createdBy: 'المدير' }
+      ],
+      EVENTS: [
+        { id: uid(), companyId: 'c3', title: 'موعد فحص ضريبي بالمأمورية', date: addDays(t, 6), kind: 'موعد فحص', done: 'لا', notes: 'تجهيز ملف الفحص 2022' },
+        { id: uid(), companyId: '', title: 'اجتماع مراجعة إقرارات الدخل', date: addDays(t, 2), kind: 'داخلي', done: 'لا', notes: '' }
+      ],
+      DOCS: [{ id: uid(), companyId: 'c1', title: 'صورة السجل التجاري', fileId: 'demoPdf', fileName: 'سجل تجاري.pdf', mime: 'application/pdf', size: '120000', clientVisible: 'نعم', uploadedAt: t + 'T11:00:00', uploadedBy: 'المدير' }],
+      SETTINGS: { officeName: 'مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات', officeAddress: 'أبراج بيت العز - ميدان المطرية - القاهرة', officePhone: '', officeWhatsapp: '', vaultSalt: v.salt, vaultCheck: v.check, calendarName: 'مواعيد الضرائب - المكتب', reminderDays: '3', docAlertDays: '30', notifyEmails: '' },
+      LOG: []
+    };
+    this.files.demoPdf = { name: 'نموذج.pdf', mime: 'application/pdf', data: btoa('%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj 4 0 obj<</Length 44>>stream\nBT /F1 18 Tf 30 60 Td (Demo PDF file) Tj ET\nendstream endobj 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF') };
+  },
+  pub(u) { const p = Object.assign({}, u.perms); if (u.role === 'admin') ['viewSecrets', 'edit', 'delete', 'claims', 'export', 'admin'].forEach(k => p[k] = true); return { id: u.id, name: u.name, username: u.username, role: u.role, perms: p, active: u.active, lastLogin: u.lastLogin }; },
+  strip(c) { const o = Object.assign({}, c); o.hasPortalCode = c.portalCodeHash ? 'نعم' : 'لا'; delete o.portalCodeHash; return o; },
+  log(u, a, e, id, d) { this.db.LOG.unshift({ at: today() + 'T' + new Date().toTimeString().slice(0, 8), user: u ? u.name : 'النظام', action: a, entity: e, entityId: id, details: d }); },
+  async handle(p) {
+    await new Promise(r => setTimeout(r, 120));
+    try { return Object.assign({ ok: true }, this.route(p)); } catch (e) { return { ok: false, error: e.message }; }
+  },
+  route(p) {
+    const D = this.db, a = p.action;
+    const now = () => today() + 'T' + new Date().toTimeString().slice(0, 8);
+    if (a === 'ping') return { setup: true };
+    if (a === 'login') {
+      const u = D.USERS.find(x => x.username === String(p.username).trim().toLowerCase() && x.pw === p.password && x.active === 'نعم');
+      if (!u) throw new Error('BAD_LOGIN');
+      const tk = 'U' + Math.random().toString(36).slice(2); this.sessions[tk] = u.id; u.lastLogin = now();
+      this.log(u, 'تسجيل دخول', 'USERS', u.id, ''); return { token: tk, user: this.pub(u) };
+    }
+    if (a.startsWith('client')) return this.client(p);
+    const u = D.USERS.find(x => x.id === this.sessions[p.token]);
+    if (!u) throw new Error('AUTH');
+    const me = this.pub(u); const need = k => { if (!me.perms[k]) throw new Error('FORBIDDEN'); };
+    const LBL = { COMPANIES: 'شركة', CREDS: 'بيانات دخول', FILINGS: 'إقرار', CLAIMS: 'مطالبة', EVENTS: 'موعد', DOCS: 'مستند' };
+    switch (a) {
+      case 'logout': delete this.sessions[p.token]; return {};
+      case 'bootstrap': return {
+        me, companies: D.COMPANIES.map(c => this.strip(c)), filings: D.FILINGS, claims: D.CLAIMS, events: D.EVENTS, docs: D.DOCS,
+        creds: D.CREDS.map(c => me.perms.viewSecrets ? c : Object.assign({}, c, { secret: c.secret ? '•' : '', extra: c.extra ? '•' : '' })),
+        users: D.USERS.map(x => this.pub(x)), settings: D.SETTINGS
+      };
+      case 'save': case 'bulkSave': {
+        const tb = p.table; if (!LBL[tb]) throw new Error('FORBIDDEN');
+        if (tb === 'CLAIMS') { if (!me.perms.claims && !me.perms.edit) throw new Error('FORBIDDEN'); } else need('edit');
+        if (tb === 'CREDS') need('viewSecrets');
+        const rows = a === 'save' ? [p.row] : p.rows; const outRows = []; let added = 0;
+        rows.forEach(r => {
+          delete r.portalCodeHash; delete r.hasPortalCode;
+          if (tb === 'COMPANIES' && (!r.id || r.taxNo !== undefined)) {
+            if (normTax(r.taxNo).length !== 9) throw new Error('BAD_TAXNO:' + (r.name || ''));
+            const ex = D.COMPANIES.find(c => normTax(c.taxNo) === normTax(r.taxNo) && c.id !== r.id);
+            if (ex) { if (a === 'save' || r.id) throw new Error('DUP_TAXNO:' + ex.name); r.id = ex.id; }
+            r.taxNo = fmtTax(r.taxNo);
+          }
+          if (tb === 'FILINGS' && !r.id) { const ex = D.FILINGS.find(f => f.companyId === r.companyId && f.type === r.type && f.period === r.period); if (ex) r.id = ex.id; }
+          if (tb === 'CREDS' && !r.id) { const ex = D.CREDS.find(f => f.companyId === r.companyId && f.portal === r.portal && f.username === r.username); if (ex) r.id = ex.id; }
+          let row = r.id ? D[tb].find(x => x.id === r.id) : null;
+          if (!row) { row = { id: Math.random().toString(36).slice(2, 12), createdAt: now(), createdBy: me.name }; D[tb].push(row); added++; }
+          Object.assign(row, r, { updatedAt: now(), updatedBy: me.name });
+          outRows.push(tb === 'COMPANIES' ? this.strip(row) : row);
+          if (a === 'save') this.log(me, (added ? 'إضافة ' : 'تعديل ') + LBL[tb], tb, row.id, row.name || row.title || row.type || row.portal || '');
+        });
+        if (a === 'bulkSave') this.log(me, 'استيراد/حفظ جماعي', tb, '', added + ' جديد');
+        return a === 'save' ? { row: outRows[0] } : { rows: outRows, added, updated: outRows.length - added };
+      }
+      case 'remove': {
+        need('delete'); const tb = p.table; const i = D[tb].findIndex(x => x.id === p.id); if (i < 0) throw new Error('NOT_FOUND');
+        const r = D[tb].splice(i, 1)[0];
+        if (tb === 'COMPANIES') ['CREDS', 'FILINGS', 'CLAIMS', 'EVENTS', 'DOCS'].forEach(t2 => D[t2] = D[t2].filter(x => x.companyId !== p.id));
+        this.log(me, 'حذف ' + LBL[tb], tb, p.id, r.name || r.title || ''); return {};
+      }
+      case 'saveUser': {
+        need('admin'); const x = p.user; let row = x.id ? D.USERS.find(q => q.id === x.id) : null;
+        if (D.USERS.some(q => q.username === x.username && q.id !== x.id)) throw new Error('USERNAME_TAKEN');
+        if (!row) { if (!p.password || p.password.length < 8) throw new Error('WEAK_PASSWORD'); row = { id: 'u' + Date.now() }; D.USERS.push(row); }
+        Object.assign(row, { name: x.name, username: x.username, role: x.role, perms: x.perms, active: x.active }); if (p.password) row.pw = p.password;
+        this.log(me, 'حفظ مستخدم', 'USERS', row.id, row.name); return { user: this.pub(row) };
+      }
+      case 'changePassword': if (u.pw !== p.oldPassword) throw new Error('BAD_LOGIN'); if (String(p.newPassword).length < 8) throw new Error('WEAK_PASSWORD'); u.pw = p.newPassword; return {};
+      case 'upload': {
+        need('edit'); const fid = 'f' + Date.now(); this.files[fid] = { name: p.name, mime: p.mime, data: p.data };
+        if (p.filingId) { const f = D.FILINGS.find(x => x.id === p.filingId); Object.assign(f, { fileId: fid, fileName: p.name }); return { fileId: fid, row: f }; }
+        const d = { id: 'd' + Date.now(), companyId: p.companyId, title: p.title || p.name, fileId: fid, fileName: p.name, mime: p.mime, size: String(Math.round(p.data.length * .75)), clientVisible: p.clientVisible || 'لا', uploadedAt: now(), uploadedBy: me.name };
+        D.DOCS.push(d); return { doc: d };
+      }
+      case 'getFile': { const f = this.files[p.fileId]; if (!f) throw new Error('NOT_FOUND'); return f; }
+      case 'setClientCode': { need('edit'); const c = D.COMPANIES.find(x => x.id === p.companyId); c.portalEnabled = p.enabled === 'لا' ? 'لا' : 'نعم'; if (p.code) c.portalCodeHash = p.code.toUpperCase(); return { row: this.strip(c) }; }
+      case 'logReveal': this.log(me, p.copy ? 'نسخ كلمة سر' : 'عرض كلمة سر', 'CREDS', p.credId, ''); return {};
+      case 'syncCalendar': return { calendar: D.SETTINGS.calendarName, created: 0, updated: 0, removed: 0, demo: true };
+      case 'saveSettings': need('admin'); Object.assign(D.SETTINGS, p.settings); return { settings: D.SETTINGS };
+      case 'getLog': need('admin'); return { log: D.LOG.slice(0, 500) };
+      case 'reencrypt': need('admin'); p.creds.forEach(r => Object.assign(D.CREDS.find(x => x.id === r.id), r)); Object.assign(D.SETTINGS, { vaultSalt: p.vaultSalt, vaultCheck: p.vaultCheck }); return {};
+    }
+    throw new Error('UNKNOWN_ACTION');
+  },
+  client(p) {
+    const D = this.db;
+    if (p.action === 'clientLogin') {
+      const c = D.COMPANIES.find(x => normTax(x.taxNo) === normTax(p.taxNo) && x.portalEnabled === 'نعم' && x.portalCodeHash === String(p.code).trim().toUpperCase());
+      if (!c) throw new Error('BAD_LOGIN'); const tk = 'C' + Math.random().toString(36).slice(2); this.sessions[tk] = c.id; return { token: tk };
+    }
+    const c = D.COMPANIES.find(x => x.id === this.sessions[p.token]); if (!c) throw new Error('AUTH');
+    if (p.action === 'clientData') return {
+      company: c, filings: D.FILINGS.filter(f => f.companyId === c.id).map(f => { const o = Object.assign({}, f); delete o.notes; return o; }),
+      claims: D.CLAIMS.filter(x => x.companyId === c.id), docs: D.DOCS.filter(d => d.companyId === c.id && d.clientVisible === 'نعم'),
+      events: D.EVENTS.filter(e => e.companyId === c.id && e.kind !== 'داخلي' && e.done !== 'نعم'),
+      office: { name: D.SETTINGS.officeName, phone: D.SETTINGS.officePhone, whatsapp: D.SETTINGS.officeWhatsapp, address: D.SETTINGS.officeAddress }
+    };
+    if (p.action === 'clientFile') { const f = this.files[p.fileId]; if (!f) throw new Error('NOT_FOUND'); return f; }
+    if (p.action === 'clientChangeCode') { if (c.portalCodeHash !== String(p.oldCode).toUpperCase()) throw new Error('BAD_LOGIN'); c.portalCodeHash = String(p.newCode).toUpperCase(); return {}; }
+    throw new Error('UNKNOWN_ACTION');
+  }
+};
+/* ============================ نموذج إدخال عام ============================ */
+function fieldHtml(f, val) {
+  const v = val ?? '';
+  const id = 'f_' + f.k;
+  let input;
+  const opts = typeof f.o === 'function' ? f.o() : (f.o || []);
+  if (f.t === 'select') {
+    input = `<select class="inp" id="${id}" name="${f.k}">${opts.map(o => { const ov = typeof o === 'object' ? o.v : o; const ot = typeof o === 'object' ? o.t : (o || '—'); return `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ot)}</option>`; }).join('')}</select>`;
+  } else if (f.t === 'textarea') {
+    input = `<textarea class="inp" id="${id}" name="${f.k}">${esc(v)}</textarea>`;
+  } else {
+    const type = f.t === 'number' ? 'text' : (f.t || 'text');
+    input = `<input class="inp" id="${id}" name="${f.k}" type="${type}" value="${esc(v)}" ${f.t === 'number' ? 'inputmode="decimal" dir="ltr"' : ''} ${f.t === 'password' ? 'autocomplete="new-password"' : ''} ${f.ph ? `placeholder="${esc(f.ph)}"` : ''}>`;
+  }
+  return `<div class="field ${f.full ? 'full' : ''}"><label for="${id}">${esc(f.l)} ${f.req ? '<span class="req">*</span>' : ''}</label>${input}${f.hint ? `<div class="mute small">${esc(f.hint)}</div>` : ''}</div>`;
+}
+function openForm({ title, fields, values = {}, onSave, saveText = 'حفظ', wide = true, extraFoot = '' }) {
+  const body = `<form class="form-grid" autocomplete="off">${fields.map(f => f.sec ? `<div class="form-sec">${esc(f.sec)}</div>` : fieldHtml(f, values[f.k])).join('')}</form>`;
+  const m = modal(title, body, `<button class="btn gold" data-save>💾 ${saveText}</button><button class="btn ghost" data-cancel>إلغاء</button>${extraFoot}`, { wide, sticky: true });
+  $('[data-cancel]', m).onclick = () => m.remove();
+  $('[data-save]', m).onclick = async () => {
+    const out = {};
+    for (const f of fields) {
+      if (f.sec) continue; const el = $('#f_' + f.k, m); let val = el.value.trim();
+      if (f.t === 'number') val = val.replace(/,/g, '');
+      if (f.req && !val) { toast('يرجى إدخال: ' + f.l, 1); el.focus(); return; }
+      if (f.t === 'number' && val && isNaN(Number(val))) { toast('قيمة رقمية غير صحيحة: ' + f.l, 1); el.focus(); return; }
+      out[f.k] = val;
+    }
+    const b = $('[data-save]', m); b.disabled = true;
+    try { const r = await onSave(out, m); if (r !== false) m.remove(); }
+    catch (e) { toast(errMsg(e), 1); }
+    finally { b.disabled = false; }
+  };
+  return m;
+}
+function upsertLocal(list, row) { const i = list.findIndex(x => x.id === row.id); if (i >= 0) list[i] = row; else list.push(row); }
+async function saveRow(table, row, list) { const r = await api('save', { table, row }); upsertLocal(list, r.row); return r.row; }
+async function removeRow(table, id, list, msg) {
+  if (!(await confirmBox(msg || 'هل تريد الحذف نهائيًا؟', 'حذف', true))) return false;
+  try { await api('remove', { table, id }); const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); toast('تم الحذف'); return true; }
+  catch (e) { toast(errMsg(e), 1); return false; }
+}
+
+/* ============================ الدخول والإعداد ============================ */
+function officeName() { return S.settings.officeName || 'مكتب محمود سالم للمحاسبة والمراجعة'; }
+function brandHtml(sub = 'منصة متابعة الضرائب') { return `<div class="brand"><div class="emblem">م س</div><div><h1>${esc(sub)}</h1><small>${esc(officeName())}</small></div></div>`; }
+
+async function showLogin() {
+  let setup = true;
+  if (!DEMO) { try { const r = await api('ping', {}, { silent: true }); setup = r.setup; } catch (e) { toast(errMsg(e), 1); } }
+  if (!setup) return showSetup();
+  $('#root').innerHTML = `<div class="login-wrap"><div class="login-card">${brandHtml()}
+    ${DEMO ? `<div class="demo-note"><b>وضع التجربة</b> — بيانات وهمية لا تُحفظ.<br>الدخول: <b>admin</b> / <b>admin1234</b> · مفتاح الخزنة: <b>demo1234</b><br>بوابة الممول: <a href="?portal">افتح البوابة</a> (رقم التسجيل 100200300 · الرقم السري NILE2026)</div>` : ''}
+    <div class="field" style="margin-bottom:10px"><label>اسم المستخدم</label><input class="inp" id="lu" autocomplete="username" dir="ltr"></div>
+    <div class="field" style="margin-bottom:14px"><label>كلمة السر</label><input class="inp" id="lp" type="password" autocomplete="current-password" dir="ltr"></div>
+    <button class="btn gold" style="width:100%;justify-content:center;padding:11px" id="lgo">تسجيل الدخول</button>
+    <p class="mute small" style="text-align:center;margin:14px 0 0">🔒 اتصال مشفر · قفل تلقائي بعد 5 محاولات خاطئة</p></div></div>`;
+  const go = async () => {
+    try { const r = await api('login', { username: $('#lu').value, password: $('#lp').value }); S.token = r.token; ssSet('tp_token', r.token); await startApp(); }
+    catch (e) { toast(errMsg(e), 1); }
+  };
+  $('#lgo').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); };
+  if (DEMO) { $('#lu').value = 'admin'; $('#lp').value = 'admin1234'; }
+  $('#lu').focus();
+}
+
+function showSetup() {
+  $('#root').innerHTML = `<div class="login-wrap"><div class="login-card" style="max-width:560px">${brandHtml('إعداد المنصة لأول مرة')}
+    <p class="mute small">هذه الشاشة تظهر مرة واحدة فقط. «كود الإعداد» تجده في سجل التنفيذ بعد تشغيل الدالة setupDatabase في Apps Script.</p>
+    <div class="form-grid">
+      ${fieldHtml({ k: 'code', l: 'كود الإعداد', req: 1 })}
+      ${fieldHtml({ k: 'office', l: 'اسم المكتب' }, 'مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات')}
+      ${fieldHtml({ k: 'name', l: 'اسمك في المنصة', req: 1 }, 'المدير')}
+      ${fieldHtml({ k: 'user', l: 'اسم المستخدم', req: 1 })}
+      ${fieldHtml({ k: 'pw', l: 'كلمة السر (8 أحرف على الأقل)', t: 'password', req: 1 })}
+      ${fieldHtml({ k: 'pw2', l: 'تأكيد كلمة السر', t: 'password', req: 1 })}
+      <div class="form-sec">مفتاح الخزنة (لتشفير كلمات سر الممولين)</div>
+      <div class="field full"><div class="banner" style="margin:0">⚠️ مفتاح الخزنة يشفّر كل كلمات سر الممولين داخل المتصفح. لو ضاع لا يمكن استرجاع كلمات السر بأي طريقة، فاكتبه واحفظه في مكان آمن (ورقة في خزنة المكتب مثلًا). يُعطى فقط للزملاء المسموح لهم برؤية كلمات السر.</div></div>
+      ${fieldHtml({ k: 'vk', l: 'مفتاح الخزنة (10 أحرف على الأقل)', t: 'password', req: 1 })}
+      ${fieldHtml({ k: 'vk2', l: 'تأكيد مفتاح الخزنة', t: 'password', req: 1 })}
+    </div>
+    <button class="btn gold" style="width:100%;justify-content:center;padding:11px;margin-top:14px" id="sgo">إنشاء المنصة</button></div></div>`;
+  $('#sgo').onclick = async () => {
+    const g = k => $('#f_' + k).value.trim();
+    if (!g('code') || !g('user') || !g('pw') || !g('vk')) return toast('أكمل البيانات المطلوبة', 1);
+    if (g('pw').length < 8) return toast('كلمة السر 8 أحرف على الأقل', 1);
+    if (g('pw') !== g('pw2')) return toast('تأكيد كلمة السر غير مطابق', 1);
+    if (g('vk').length < 10) return toast('مفتاح الخزنة 10 أحرف على الأقل', 1);
+    if (g('vk') !== g('vk2')) return toast('تأكيد مفتاح الخزنة غير مطابق', 1);
+    if (g('vk') === g('pw')) return toast('اجعل مفتاح الخزنة مختلفًا عن كلمة سر الدخول', 1);
+    busy(true);
+    try {
+      const v = await Vault.create(g('vk'));
+      const r = await api('setup', { setupCode: g('code'), officeName: g('office'), name: g('name'), username: g('user'), password: g('pw'), vaultSalt: v.salt, vaultCheck: v.check });
+      S.token = r.token; ssSet('tp_token', r.token); await startApp(); Vault.key = v.key; Vault.touch(); updateLock();
+      toast('تم إنشاء المنصة بنجاح');
+    } catch (e) { toast(errMsg(e), 1); } finally { busy(false); }
+  };
+}
+
+async function loadAll() {
+  const r = await api('bootstrap');
+  ['companies', 'filings', 'claims', 'events', 'docs', 'creds', 'users', 'settings', 'me'].forEach(k => S[k] = r[k]);
+}
+async function startApp() {
+  try { await loadAll(); } catch (e) { S.token = null; ssSet('tp_token', null); if (e.message !== 'AUTH') toast(errMsg(e), 1); return showLogin(); }
+  renderShell();
+  if (!location.hash || location.hash === '#') location.hash = '#/dashboard'; else route();
+}
+async function logout(expired) {
+  if (!expired) { try { await api('logout', {}, { silent: true }); } catch (e) { } }
+  S.token = null; ssSet('tp_token', null); Vault.lock(); location.hash = '';
+  if (expired) toast('انتهت الجلسة، سجّل الدخول مرة أخرى', 1);
+  showLogin();
+}
+async function refresh(silent) { try { if (silent) { const r = await api('bootstrap', {}, { silent: true }); ['companies', 'filings', 'claims', 'events', 'docs', 'creds', 'users', 'settings', 'me'].forEach(k => S[k] = r[k]); } else await loadAll(); route(); } catch (e) { if (!silent) toast(errMsg(e), 1); } }
+
+/* ============================ الهيكل والتنقل ============================ */
+const NAV = [
+  ['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات والممولين'], ['filings', '🧾', 'الإقرارات'],
+  ['calendar', '📅', 'التقويم والتذكيرات'], ['claims', '💰', 'المطالبات'], ['sep'],
+  ['users', '👥', 'المستخدمون', 'admin'], ['settings', '⚙️', 'الإعدادات', 'admin'], ['log', '📜', 'سجل العمليات', 'admin']
+];
+function renderShell() {
+  $('#root').innerHTML = `${DEMO ? '<div class="demo-bar">وضع التجربة — البيانات وهمية ولا تُحفظ بعد إغلاق الصفحة</div>' : ''}
+  <div class="layout"><aside class="sidebar" id="sidebar">${brandHtml()}
+    <nav class="nav">${NAV.map(n => n[0] === 'sep' ? '<div class="sep"></div>' : (n[3] && !can(n[3]) ? '' : `<a href="#/${n[0]}" data-nav="${n[0]}"><span class="ic">${n[1]}</span>${n[2]}</a>`)).join('')}</nav>
+    <div class="side-foot">👤 ${esc(S.me.name)}<br><a href="javascript:void 0" onclick="myAccount()" style="color:var(--gold2)">حسابي</a> · <a href="javascript:void 0" onclick="logout()" style="color:#fda29b">خروج</a></div></aside>
+    <div class="main"><div class="topbar"><button class="icon-btn show-m" onclick="toggleSide()">☰</button><h2 id="pageTitle"></h2>
+      <button class="icon-btn" onclick="globalSearch()" title="بحث">🔎<span class="hide-m"> بحث</span></button>
+      <button class="icon-btn" id="lockBtn" onclick="Vault.key?Vault.lock():Vault.ensure()"></button>
+      <button class="icon-btn" onclick="refresh()" title="تحديث">⟳</button></div>
+      <div class="content" id="view"></div></div></div>
+  <nav class="bottom-nav">${[['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات'], ['filings', '🧾', 'الإقرارات'], ['calendar', '📅', 'التقويم'], ['claims', '💰', 'المطالبات']].map(n => `<a href="#/${n[0]}" data-nav="${n[0]}"><span class="ic">${n[1]}</span>${n[2]}</a>`).join('')}</nav>`;
+  updateLock();
+}
+function toggleSide(force) {
+  const sb = $('#sidebar'); const open = force === undefined ? !sb.classList.contains('open') : force;
+  sb.classList.toggle('open', open);
+  let sc = $('#scrim'); if (open && !sc) { sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.onclick = () => toggleSide(false); document.body.appendChild(sc); }
+  if (!open && sc) sc.remove();
+}
+function setTitle(t) { $('#pageTitle').textContent = t; document.title = t + ' — منصة الضرائب'; }
+function route() {
+  if (!S.token || !$('#view')) return;
+  toggleSide(false);
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const page = parts[0] || 'dashboard';
+  $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === page || (page === 'company' && a.dataset.nav === 'companies')));
+  const V = { dashboard: viewDashboard, companies: viewCompanies, company: () => viewCompany(parts[1], parts[2] || 'overview'), filings: viewFilings, calendar: viewCalendar, claims: viewClaims, users: viewUsers, settings: viewSettings, log: viewLog };
+  (V[page] || viewDashboard)();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+function myAccount() {
+  openForm({
+    title: '👤 حسابي — تغيير كلمة السر', wide: false, saveText: 'تغيير كلمة السر',
+    fields: [{ k: 'old', l: 'كلمة السر الحالية', t: 'password', req: 1, full: 1 }, { k: 'n1', l: 'كلمة السر الجديدة', t: 'password', req: 1, full: 1 }, { k: 'n2', l: 'تأكيد كلمة السر الجديدة', t: 'password', req: 1, full: 1 }],
+    onSave: async v => { if (v.n1 !== v.n2) { toast('التأكيد غير مطابق', 1); return false; } await api('changePassword', { oldPassword: v.old, newPassword: v.n1 }); toast('تم تغيير كلمة السر'); }
+  });
+}
+function globalSearch() {
+  const m = modal('🔎 بحث سريع', `<input class="inp" id="gq" placeholder="اسم الشركة أو رقم التسجيل الضريبي أو الموبايل"><div id="gr" style="margin-top:10px;max-height:60vh;overflow:auto"></div>`);
+  const run = () => {
+    const q = $('#gq', m).value.trim().toLowerCase(); const qn = normTax(q);
+    const res = !q ? [] : S.companies.filter(c => (c.name || '').toLowerCase().includes(q) || (qn && (normTax(c.taxNo).includes(qn) || normTax(c.phone).includes(qn) || normTax(c.fileNo).includes(qn)))).slice(0, 30);
+    $('#gr', m).innerHTML = res.map(c => `<div class="list-item" data-id="${c.id}"><div class="t"><b>${esc(c.name)}</b><span class="mute small">${esc(c.taxNo || '')} · ${esc(c.phone || '')}</span></div>${regimeChip(c)}</div>`).join('') || (q ? '<div class="empty">لا توجد نتائج</div>' : '');
+    $$('[data-id]', m).forEach(el => el.onclick = () => { m.remove(); location.hash = '#/company/' + el.dataset.id; });
+  };
+  $('#gq', m).oninput = run; setTimeout(() => $('#gq', m).focus(), 50);
+}
+
+/* ============================ تجميع المواعيد ============================ */
+function allItems() {
+  const out = [];
+  S.filings.forEach(f => { if (!DONE.includes(f.status) && f.dueDate && comp(f.companyId)) out.push({ date: f.dueDate, kind: 'filing', icon: '🧾', title: f.type + ' — ' + periodLabel(f.period), companyId: f.companyId, ref: f, sev: sevOf(f.dueDate) }); });
+  const dd = Number(S.settings.docAlertDays || 30);
+  S.companies.forEach(c => DOC_FIELDS.forEach(([k, l, ic]) => { if (c[k]) out.push({ date: c[k], kind: 'doc', icon: ic, title: l, companyId: c.id, ref: c, sev: sevOf(c[k], dd) }); }));
+  S.claims.forEach(x => { if (!['مسددة', 'ملغاة'].includes(x.status) && x.dueDate && comp(x.companyId)) out.push({ date: x.dueDate, kind: 'claim', icon: '💰', title: 'مطالبة: ' + x.title, companyId: x.companyId, ref: x, sev: sevOf(x.dueDate) }); });
+  S.events.forEach(e => { if (e.done !== 'نعم' && e.date) out.push({ date: e.date, kind: 'event', icon: '📌', title: e.title, companyId: e.companyId, ref: e, sev: sevOf(e.date, 3) }); });
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function itemRow(it) {
+  return `<div class="list-item" onclick="openItem('${it.kind}','${it.ref.id}')"><span class="date-pill chip ${it.sev}">${fd(it.date)}</span>
+    <div class="t"><b>${it.icon} ${esc(it.title)}</b><span class="mute small">${esc(it.companyId ? compName(it.companyId) : 'عام')} · ${relDays(it.date)}</span></div></div>`;
+}
+function openItem(kind, id) {
+  if (kind === 'filing') return editFiling(S.filings.find(f => f.id === id));
+  if (kind === 'claim') return editClaim(S.claims.find(f => f.id === id));
+  if (kind === 'event') return editEvent(S.events.find(f => f.id === id));
+  location.hash = '#/company/' + id;
+}
+function regimeChip(c) { return c.regime === 'تسهيلات' ? '<span class="chip gold">تسهيلات</span>' : '<span class="chip">عام</span>'; }
+function obligChips(c) {
+  const a = [];
+  if (c.hasIncome === 'نعم') a.push('دخل'); if (c.hasVat === 'نعم') a.push('ق.م'); if (c.hasPayroll === 'نعم') a.push('مرتبات');
+  if (c.hasWht === 'نعم') a.push('خصم'); if (c.hasEinvoice === 'نعم') a.push('فاتورة إ.'); if (c.hasEreceipt === 'نعم') a.push('إيصال إ.');
+  return `<div class="badges">${a.map(x => `<span class="chip info">${x}</span>`).join('')}</div>`;
+}
+
+/* ============================ الرئيسية ============================ */
+function viewDashboard() {
+  setTitle('الرئيسية');
+  const t = today(), mk = t.slice(0, 7);
+  const items = allItems();
+  const overdue = items.filter(i => i.date < t && i.kind !== 'doc');
+  const next14 = items.filter(i => i.date >= t && i.date <= addDays(t, 14));
+  const dd = Number(S.settings.docAlertDays || 30);
+  const docs = items.filter(i => i.kind === 'doc' && i.date <= addDays(t, dd));
+  const dueMonth = S.filings.filter(f => f.dueDate && f.dueDate.slice(0, 7) === mk && !DONE.includes(f.status));
+  const subMonth = S.filings.filter(f => f.submittedDate && f.submittedDate.slice(0, 7) === mk);
+  const openClaims = S.claims.filter(x => !['مسددة', 'ملغاة'].includes(x.status));
+  const claimsTotal = openClaims.reduce((s, x) => s + num(x.amount) - num(x.paid), 0);
+  const balances = S.companies.filter(c => num(c.taxBalance) > 0).sort((a, b) => num(b.taxBalance) - num(a.taxBalance));
+  const noUpdate = S.companies.filter(c => c.dataUpdate === 'لا');
+  // تنبيه توليد إقرارات الشهر الماضي
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); const prevKey = iso(d).slice(0, 7);
+  const needsGen = S.companies.some(c => c.hasVat === 'نعم' && c.regime !== 'تسهيلات') && !S.filings.some(f => f.type === T.VAT && f.period === prevKey);
+  const groups = {}; S.companies.forEach(c => { const d = normTax(c.taxNo); (groups[d] = groups[d] || []).push(c); });
+  const dupGroups = Object.entries(groups).filter(([d, a]) => d && a.length > 1);
+  const badTax = S.companies.filter(c => normTax(c.taxNo).length !== 9);
+  const k = (v, l, c, h) => `<div class="kpi" style="--c:${c}" onclick="location.hash='${h}'"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('#view').innerHTML = `
+    ${dupGroups.length ? `<div class="banner" style="background:var(--badbg);border-color:#fda29b;color:var(--bad)"><span class="grow">⛔ أرقام تسجيل ضريبي مكررة (غالبًا تم إدخالها في الشيت مباشرة): ${dupGroups.map(([d, a]) => `<b dir="ltr">${fmtTax(d)}</b> ← ${a.map(c => `<a href="#/company/${c.id}">${esc(c.name)}</a>`).join(' و ')}`).join(' · ')}</span></div>` : ''}
+    ${badTax.length ? `<div class="banner"><span class="grow">⚠️ ${badTax.length} شركة رقم تسجيلها الضريبي ليس 9 أرقام: ${badTax.slice(0, 6).map(c => `<a href="#/company/${c.id}">${esc(c.name)}</a>`).join('، ')}</span></div>` : ''}
+    ${needsGen && can('edit') ? `<div class="banner"><span class="grow">⚡ لم يتم إنشاء إقرارات القيمة المضافة لشهر ${periodLabel(prevKey)} بعد.</span><button class="btn gold sm" onclick="generateDialog('${prevKey}')">توليد الإقرارات الآن</button></div>` : ''}
+    <div class="kpis">
+      ${k(S.companies.length, 'شركة / ممول', 'var(--navy)', '#/companies')}
+      ${k(dueMonth.length, 'إقرارات مستحقة هذا الشهر', 'var(--info)', '#/filings')}
+      ${k(S.filings.filter(isOverdue).length, 'إقرارات متأخرة', 'var(--bad)', '#/filings')}
+      ${k(subMonth.length, 'تم تقديمها هذا الشهر', 'var(--ok)', '#/filings')}
+      ${k(docs.length, 'تجديدات خلال ' + dd + ' يوم', 'var(--warn)', '#/calendar')}
+      ${k(money(claimsTotal), 'مطالبات مفتوحة (ج.م)', '#7a5b00', '#/claims')}
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>🔴 متأخرات <span class="sp"></span><span class="chip bad">${overdue.length}</span></h3>${overdue.slice(0, 12).map(itemRow).join('') || '<div class="empty">لا توجد متأخرات 👏</div>'}</div>
+      <div class="card"><h3>🟡 خلال 14 يوم <span class="sp"></span><span class="chip warn">${next14.length}</span></h3>${next14.slice(0, 12).map(itemRow).join('') || '<div class="empty">لا توجد مواعيد قريبة</div>'}</div>
+      <div class="card"><h3>📄 تجديدات المستندات والختم والاشتراك <span class="sp"></span><a href="#/calendar" class="small">التقويم</a></h3>${docs.slice(0, 12).map(itemRow).join('') || '<div class="empty">لا توجد تجديدات قريبة</div>'}</div>
+      <div class="card"><h3>💳 أرصدة مستحقة للضرائب</h3>${balances.slice(0, 10).map(c => `<div class="list-item" onclick="location.hash='#/company/${c.id}'"><div class="t"><b>${esc(c.name)}</b><span class="mute small">في ${fd(c.balanceDate)}</span></div><b class="num">${money(c.taxBalance)}</b></div>`).join('') || '<div class="empty">لا توجد أرصدة مسجلة</div>'}
+        ${noUpdate.length ? `<div class="banner" style="margin:12px 0 0">⚠️ ${noUpdate.length} شركة غير محدّثة بياناتها على منظومة الضرائب: ${noUpdate.slice(0, 5).map(c => `<a href="#/company/${c.id}">${esc(c.name)}</a>`).join('، ')}</div>` : ''}</div>
+    </div>`;
+}
+
+/* ============================ الشركات ============================ */
+const CF = { q: '', regime: '', ob: '', assigned: '', flag: '' };
+function viewCompanies() {
+  setTitle('الشركات والممولين');
+  $('#view').innerHTML = `<div class="toolbar">
+    <input class="inp grow" id="cq" placeholder="🔎 بحث بالاسم أو رقم التسجيل أو الموبايل" value="${esc(CF.q)}">
+    <select class="inp sm" id="cr"><option value="">كل الأنظمة</option>${REGIMES.map(r => `<option ${CF.regime === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+    <select class="inp sm" id="co"><option value="">كل الالتزامات</option>${[['hasIncome', 'دخل'], ['hasVat', 'قيمة مضافة'], ['hasPayroll', 'أجور ومرتبات'], ['hasWht', 'خصم وإضافة'], ['hasEinvoice', 'فاتورة إلكترونية'], ['hasEreceipt', 'إيصال إلكتروني']].map(o => `<option value="${o[0]}" ${CF.ob === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+    <select class="inp sm" id="ca"><option value="">كل الزملاء</option>${userOpts().filter(Boolean).map(u => `<option ${CF.assigned === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+    <select class="inp sm" id="cf"><option value="">بدون فلتر</option><option value="late" ${CF.flag === 'late' ? 'selected' : ''}>عليها متأخرات</option><option value="nowa" ${CF.flag === 'nowa' ? 'selected' : ''}>بدون جروب واتساب</option><option value="noupd" ${CF.flag === 'noupd' ? 'selected' : ''}>غير محدّثة البيانات</option><option value="bal" ${CF.flag === 'bal' ? 'selected' : ''}>عليها رصيد</option></select>
+  </div>
+  <div class="btns" style="margin-bottom:12px">${can('edit') ? '<button class="btn gold" onclick="editCompany()">＋ شركة جديدة</button><button class="btn ghost" onclick="importDialog()">📥 استيراد من Excel</button>' : ''}${can('export') ? '<button class="btn ghost" onclick="exportExcel()">📤 تصدير Excel</button>' : ''}<span class="mute small" id="ccount"></span></div>
+  <div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>النظام</th><th class="hide-m">الالتزامات</th><th>أقرب موعد</th><th class="hide-m">الرصيد</th><th class="hide-m">المسؤول</th><th class="hide-m">واتساب</th></tr></thead><tbody id="ctb"></tbody></table></div>`;
+  const draw = () => {
+    const q = CF.q.toLowerCase(), qn = normTax(CF.q);
+    const items = allItems();
+    const nextOf = {}; items.forEach(i => { if (i.companyId && (!nextOf[i.companyId])) nextOf[i.companyId] = i; });
+    const lateSet = new Set(S.filings.filter(isOverdue).map(f => f.companyId));
+    const list = S.companies.filter(c => (!q || (c.name || '').toLowerCase().includes(q) || (qn && (normTax(c.taxNo).includes(qn) || normTax(c.phone).includes(qn)))) &&
+      (!CF.regime || c.regime === CF.regime) && (!CF.ob || c[CF.ob] === 'نعم') && (!CF.assigned || c.assignedTo === CF.assigned) &&
+      (!CF.flag || (CF.flag === 'late' && lateSet.has(c.id)) || (CF.flag === 'nowa' && c.waGroup !== 'نعم') || (CF.flag === 'noupd' && c.dataUpdate === 'لا') || (CF.flag === 'bal' && num(c.taxBalance) > 0)))
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+    $('#ccount').textContent = list.length + ' من ' + S.companies.length;
+    $('#ctb').innerHTML = list.map(c => { const n = nextOf[c.id]; return `<tr class="click" onclick="location.hash='#/company/${c.id}'">
+      <td><b>${esc(c.name)}</b>${lateSet.has(c.id) ? ' <span class="dot bad" title="عليها متأخرات"></span>' : ''}<div class="mute small">${esc(c.legalForm || '')}</div></td>
+      <td class="nowrap" dir="ltr" style="text-align:right">${esc(c.taxNo || '—')}</td><td>${regimeChip(c)}</td><td class="hide-m">${obligChips(c)}</td>
+      <td>${n ? `<span class="chip ${n.sev}">${fd(n.date)}</span><div class="mute small">${n.icon} ${esc(n.title)}</div>` : '<span class="mute">—</span>'}</td>
+      <td class="num hide-m">${num(c.taxBalance) ? money(c.taxBalance) : '—'}</td><td class="hide-m">${esc(c.assignedTo || '—')}</td>
+      <td class="hide-m">${c.waGroup === 'نعم' ? '<span class="chip ok">جروب</span>' : (c.phone ? '<span class="chip">رقم</span>' : '—')}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">لا توجد شركات مطابقة</td></tr>';
+  };
+  $('#cq').oninput = debounce(e => { CF.q = e.target.value; draw(); }, 200);
+  [['cr', 'regime'], ['co', 'ob'], ['ca', 'assigned'], ['cf', 'flag']].forEach(([id, k]) => $('#' + id).onchange = e => { CF[k] = e.target.value; draw(); });
+  draw();
+}
+function editCompany(c) {
+  const isNew = !c;
+  const vals = c || { regime: 'عام', hasIncome: 'نعم', hasVat: 'لا', hasPayroll: 'لا', hasWht: 'لا', hasEinvoice: 'لا', hasEreceipt: 'لا', waGroup: 'لا', dataUpdate: 'نعم', assignedTo: S.me.name };
+  const m = openForm({
+    title: isNew ? '＋ شركة / ممول جديد' : '✏️ تعديل بيانات ' + esc(c.name), fields: COMPANY_FIELDS, values: vals,
+    onSave: async v => {
+      if (normTax(v.taxNo).length !== 9) { toast('رقم التسجيل الضريبي يجب أن يتكون من 9 أرقام', 1); $('#f_taxNo', m).focus(); return false; }
+      const dup = taxOwner(v.taxNo, isNew ? '' : c.id);
+      if (dup) { toast('رقم التسجيل الضريبي مسجل بالفعل لشركة: ' + dup.name, 1); $('#f_taxNo', m).focus(); return false; }
+      v.taxNo = fmtTax(v.taxNo);
+      if (!isNew) v.id = c.id; const row = await saveRow('COMPANIES', v, S.companies); toast('تم الحفظ'); if (isNew) location.hash = '#/company/' + row.id; else route();
+    }
+  });
+  const ti = $('#f_taxNo', m); ti.setAttribute('dir', 'ltr'); ti.setAttribute('inputmode', 'numeric');
+  const hint = document.createElement('div'); hint.className = 'small'; hint.style.marginTop = '3px'; ti.after(hint);
+  const check = () => {
+    const d = normTax(ti.value); const dup = taxOwner(ti.value, isNew ? '' : c.id);
+    if (!d) { hint.innerHTML = ''; ti.style.borderColor = ''; return; }
+    if (dup) { hint.innerHTML = `<span style="color:var(--bad)">⛔ مسجل بالفعل لشركة: <b>${esc(dup.name)}</b></span>`; ti.style.borderColor = 'var(--bad)'; }
+    else if (d.length !== 9) { hint.innerHTML = `<span style="color:var(--warn)">${d.length} من 9 أرقام</span>`; ti.style.borderColor = 'var(--warn)'; }
+    else { hint.innerHTML = '<span style="color:var(--ok)">✓ رقم صحيح وغير مكرر</span>'; ti.style.borderColor = 'var(--ok)'; }
+  };
+  ti.addEventListener('input', check); ti.addEventListener('blur', () => { if (normTax(ti.value).length === 9) ti.value = fmtTax(ti.value); check(); }); check();
+}
+function openWhatsApp(c) {
+  if (c.waGroup === 'نعم' && c.waLink) return window.open(c.waLink, '_blank', 'noopener');
+  const n = waNumber(c.phone); if (!n) return toast('لا يوجد رقم واتساب أو لينك جروب لهذه الشركة', 1);
+  window.open('https://wa.me/' + n, '_blank', 'noopener');
+}
+/* ============================ صفحة الشركة ============================ */
+const CTABS = [['overview', 'نظرة عامة'], ['creds', '🔑 البوابات وبيانات الدخول'], ['filings', '🧾 الإقرارات'], ['claims', '💰 المطالبات'],
+  ['dates', '📅 المواعيد'], ['docs', '📎 المستندات'], ['portal', '🌐 بوابة الممول']];
+function viewCompany(id, tab) {
+  const c = comp(id);
+  if (!c) { $('#view').innerHTML = '<div class="empty">الشركة غير موجودة</div>'; return; }
+  setTitle(c.name);
+  const late = S.filings.filter(f => f.companyId === id && isOverdue(f)).length;
+  $('#view').innerHTML = `<div class="card"><div class="co-head"><div class="ttl"><h1>${esc(c.name)}</h1>
+      <div class="mute">رقم التسجيل الضريبي: <b dir="ltr">${esc(c.taxNo || '—')}</b> · ${esc(c.legalForm || '')} ${c.taxOffice ? '· ' + esc(c.taxOffice) : ''}</div>
+      <div class="badges" style="margin-top:6px">${regimeChip(c)}${obligChips(c).replace(/^<div class="badges">|<\/div>$/g, '')}${late ? `<span class="chip bad">${late} متأخر</span>` : ''}${c.dataUpdate === 'لا' ? '<span class="chip warn">غير محدّث البيانات</span>' : ''}</div></div>
+    <div class="btns">${can('edit') ? `<button class="btn ghost" onclick="editCompany(comp('${id}'))">✏️ تعديل</button>` : ''}
+      <button class="btn gold" onclick="clientReportDialog('${id}')">📄 تقرير للممول</button>
+      <button class="btn ok" onclick="openWhatsApp(comp('${id}'))">💬 ${c.waGroup === 'نعم' && c.waLink ? 'جروب الواتساب' : 'واتساب'}</button>
+      ${can('delete') ? `<button class="btn danger" onclick="deleteCompany('${id}')">🗑</button>` : ''}</div></div></div>
+  <div class="tabs">${CTABS.map(t => `<div class="tab ${t[0] === tab ? 'active' : ''}" onclick="location.hash='#/company/${id}/${t[0]}'">${t[1]}</div>`).join('')}</div>
+  <div id="ctab"></div>`;
+  ({ overview: tabOverview, creds: tabCreds, filings: tabFilings, claims: tabClaims, dates: tabDates, docs: tabDocs, portal: tabPortal }[tab] || tabOverview)(c);
+}
+async function deleteCompany(id) {
+  const c = comp(id);
+  if (await removeRow('COMPANIES', id, S.companies, `سيتم حذف «${c.name}» وكل إقراراتها ومطالباتها وبيانات دخولها ومستنداتها نهائيًا. متأكد؟`)) {
+    ['filings', 'claims', 'events', 'docs', 'creds'].forEach(k => S[k] = S[k].filter(x => x.companyId !== id));
+    location.hash = '#/companies';
+  }
+}
+function kv(pairs) { return `<div class="kv">${pairs.map(([l, v]) => `<div><span>${l}</span><b>${v === '' || v === undefined || v === null ? '—' : v}</b></div>`).join('')}</div>`; }
+function tabOverview(c) {
+  const dd = Number(S.settings.docAlertDays || 30);
+  $('#ctab').innerHTML = `<div class="grid g2">
+    <div class="card"><h3>البيانات الأساسية</h3>${kv([['المالك / المدير', esc(c.ownerName)], ['الشكل القانوني', esc(c.legalForm)], ['رقم الملف الضريبي', esc(c.fileNo)], ['المأمورية', esc(c.taxOffice)], ['النشاط', esc(c.activity)], ['الزميل المسؤول', esc(c.assignedTo)], ['رقم السجل التجاري', esc(c.crNo)], ['رقم البطاقة الضريبية', esc(c.taxCardNo)]])}</div>
+    <div class="card"><h3>التواصل</h3>${kv([['مسؤول التواصل', esc(c.contactPerson)], ['الموبايل', c.phone ? `<a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>` : ''], ['رقم آخر', esc(c.phone2)], ['البريد', esc(c.email)], ['جروب واتساب', c.waGroup === 'نعم' ? (c.waLink ? `<a href="${esc(c.waLink)}" target="_blank" rel="noopener">فتح الجروب ↗</a>` : 'نعم (بدون لينك)') : 'لا يوجد']])}</div>
+    <div class="card"><h3>الالتزامات والتسجيل</h3>${kv([['النظام الضريبي', c.regime === 'تسهيلات' ? 'تسهيلات — النظام المبسط' : 'النظام العام'], ['ضريبة الدخل', esc(c.hasIncome)], ['القيمة المضافة', esc(c.hasVat) + (c.vatRegDate ? ' — من ' + fd(c.vatRegDate) : '')], ['أجور ومرتبات', esc(c.hasPayroll)], ['خصم وإضافة', esc(c.hasWht)], ['الفاتورة الإلكترونية', esc(c.hasEinvoice)], ['الإيصال الإلكتروني', esc(c.hasEreceipt)], ['تحديث البيانات', (c.dataUpdate === 'نعم' ? '<span class="chip ok">محدّث</span>' : '<span class="chip warn">غير محدّث</span>') + (c.dataUpdateDate ? ' ' + fd(c.dataUpdateDate) : '')]])}</div>
+    <div class="card"><h3>مواعيد التجديد</h3>${DOC_FIELDS.map(([k, l, ic]) => `<div class="list-item" style="cursor:default"><span class="date-pill chip ${c[k] ? sevOf(c[k], dd) : ''}">${fd(c[k])}</span><div class="t"><b>${ic} ${l}</b><span class="mute small">${c[k] ? relDays(c[k]) : 'غير مسجل'}</span></div></div>`).join('')}
+      <div class="list-item" style="cursor:default"><span class="date-pill chip ${num(c.taxBalance) > 0 ? 'bad' : 'ok'}">${num(c.taxBalance) ? money(c.taxBalance) : '0'}</span><div class="t"><b>💳 الرصيد المستحق للضرائب</b><span class="mute small">${c.balanceDate ? 'في ' + fd(c.balanceDate) : ''}</span></div></div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>📝 ملاحظات عامة</h3><div class="note-box">${esc(c.notes) || '<span class="mute">—</span>'}</div></div>
+    <div class="card"><h3>🧾 ملاحظات الفواتير</h3><div class="note-box">${esc(c.invoiceNotes) || '<span class="mute">—</span>'}</div></div>
+    <div class="card"><h3>📊 ملاحظات أرقام الأعمال</h3><div class="note-box">${esc(c.revenueNotes) || '<span class="mute">—</span>'}</div></div>
+  </div>
+  <p class="mute small">آخر تعديل: ${fdt(c.updatedAt)} ${c.updatedBy ? '— ' + esc(c.updatedBy) : ''}</p>`;
+}
+
+/* ---------- بيانات الدخول (مشفرة) ---------- */
+function tabCreds(c) {
+  const list = S.creds.filter(x => x.companyId === c.id);
+  const canSee = can('viewSecrets');
+  $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${canSee && can('edit') ? `<button class="btn gold" onclick="editCred(null,'${c.id}')">＋ إضافة بوابة / حساب</button>` : ''}
+    ${!canSee ? '<span class="chip warn">ليست لديك صلاحية رؤية كلمات السر</span>' : `<span class="mute small">🔐 كلمات السر مشفرة بمفتاح الخزنة، وكل عرض أو نسخ يُسجَّل باسمك.</span>`}</div>
+  <div class="grid g2">${list.map(x => `<div class="cred"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🔑 ${esc(x.portal)}</b>
+      ${canSee && can('edit') ? `<button class="btn ghost sm" onclick="editCred('${x.id}')">✏️</button>` : ''}${can('delete') ? `<button class="btn danger sm" onclick="delCred('${x.id}')">🗑</button>` : ''}</div>
+    ${x.url ? `<div class="row"><span class="lab">الرابط</span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(x.url)}</a></div>` : ''}
+    <div class="row"><span class="lab">اسم المستخدم</span><code>${esc(x.username || '—')}</code>${x.username ? `<button class="btn ghost sm" onclick="copyText(${esc(JSON.stringify(x.username))})">نسخ</button>` : ''}</div>
+    <div class="row"><span class="lab">كلمة السر</span><code id="sec_${x.id}">${x.secret ? '••••••••' : '—'}</code>${x.secret && canSee ? `<button class="btn ghost sm" onclick="revealCred('${x.id}','secret')">👁 إظهار</button><button class="btn ghost sm" onclick="revealCred('${x.id}','secret',1)">نسخ</button>` : ''}</div>
+    ${x.extra ? `<div class="row"><span class="lab">الأكسس / رمز إضافي</span><code id="ext_${x.id}">••••••••</code>${canSee ? `<button class="btn ghost sm" onclick="revealCred('${x.id}','extra')">👁 إظهار</button><button class="btn ghost sm" onclick="revealCred('${x.id}','extra',1)">نسخ</button>` : ''}</div>` : ''}
+    ${x.notes ? `<div class="mute small" style="margin-top:6px">${esc(x.notes)}</div>` : ''}
+    <div class="mute small" style="margin-top:6px">آخر تعديل ${fdt(x.updatedAt)} — ${esc(x.updatedBy || '')}</div></div>`).join('') || '<div class="card empty">لا توجد بيانات دخول مسجلة لهذه الشركة</div>'}</div>`;
+}
+async function revealCred(id, field, copy) {
+  if (!(await Vault.ensure())) return;
+  const x = S.creds.find(c => c.id === id);
+  try {
+    const plain = await Vault.dec(Vault.key, x[field]);
+    api('logReveal', { credId: id, copy: !!copy }, { silent: true }).catch(() => { });
+    if (copy) return copyText(plain);
+    const el = $('#' + (field === 'secret' ? 'sec_' : 'ext_') + id); el.textContent = plain;
+    setTimeout(() => { if (el.isConnected) el.textContent = '••••••••'; }, 30000);
+  } catch (e) { toast('تعذر فك التشفير — ربما تم تغيير مفتاح الخزنة', 1); }
+}
+async function editCred(id, companyId) {
+  if (!(await Vault.ensure())) return;
+  const x = id ? S.creds.find(c => c.id === id) : { companyId, portal: PORTALS[0] };
+  const vals = Object.assign({}, x);
+  try { vals.secret = await Vault.dec(Vault.key, x.secret); vals.extra = await Vault.dec(Vault.key, x.extra); } catch (e) { vals.secret = ''; vals.extra = ''; }
+  openForm({
+    title: id ? '✏️ تعديل بيانات الدخول' : '＋ بوابة / حساب جديد — ' + esc(compName(x.companyId)), values: vals,
+    fields: [{ k: 'portal', l: 'البوابة / المنظومة', t: 'select', o: PORTALS, req: 1 }, { k: 'url', l: 'رابط البوابة (اختياري)' },
+      { k: 'username', l: 'اسم المستخدم' }, { k: 'secret', l: 'كلمة السر', t: 'password' }, { k: 'extra', l: 'الأكسس / رمز إضافي / PIN', t: 'password' },
+      { k: 'notes', l: 'ملاحظات', t: 'textarea', full: 1 }],
+    onSave: async v => {
+      const row = { id: id || '', companyId: x.companyId, portal: v.portal, url: v.url, username: v.username, notes: v.notes,
+        secret: await Vault.enc(Vault.key, v.secret), extra: await Vault.enc(Vault.key, v.extra) };
+      await saveRow('CREDS', row, S.creds); toast('تم الحفظ مشفرًا'); route();
+    }
+  });
+  // إظهار/إخفاء كلمات السر داخل النموذج
+  setTimeout(() => ['secret', 'extra'].forEach(k => { const el = $('#f_' + k); if (!el) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm'; b.style.marginTop = '4px'; b.textContent = '👁 إظهار'; b.onclick = () => { el.type = el.type === 'password' ? 'text' : 'password'; }; el.after(b); }), 30);
+}
+async function delCred(id) { if (await removeRow('CREDS', id, S.creds)) route(); }
+
+/* ---------- إقرارات الشركة ---------- */
+function filingRows(list, showCompany) {
+  return list.map(f => `<tr>
+    ${showCompany ? `<td><a href="#/company/${f.companyId}"><b>${esc(compName(f.companyId))}</b></a></td>` : ''}
+    <td>${esc(f.type)}</td><td class="nowrap">${esc(periodLabel(f.period))}</td>
+    <td class="nowrap"><span class="chip ${isOverdue(f) ? 'bad' : (DONE.includes(f.status) ? '' : sevOf(f.dueDate))}">${fd(f.dueDate)}</span></td>
+    <td>${can('edit') ? `<select class="inp sm" onchange="quickStatus('${f.id}',this.value)">${STATUSES.map(s => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="chip ${STATUS_CLS[f.status] || ''}">${esc(f.status)}</span>`}</td>
+    <td class="nowrap hide-m">${f.submittedDate ? fd(f.submittedDate) : '—'}</td>
+    <td class="num hide-m">${f.revenue ? money(f.revenue) : '—'}</td><td class="num hide-m">${f.taxDue ? money(f.taxDue) : '—'}</td>
+    <td class="nowrap">${f.fileId ? `<button class="btn ghost sm" onclick="downloadFile('${f.fileId}')" title="${esc(f.fileName)}">📄 PDF</button>` : ''}
+      ${can('edit') ? `<button class="btn ghost sm" onclick="uploadFilingPdf('${f.id}')" title="رفع PDF">⬆️</button><button class="btn ghost sm" onclick="editFiling(S.filings.find(x=>x.id==='${f.id}'))">✏️</button>` : ''}</td></tr>`).join('');
+}
+function filingTable(list, showCompany) {
+  return `<div class="table-wrap"><table class="tbl"><thead><tr>${showCompany ? '<th>الشركة</th>' : ''}<th>نوع الإقرار</th><th>الفترة</th><th>آخر موعد</th><th>الحالة</th><th class="hide-m">التقديم</th><th class="hide-m">رقم الأعمال</th><th class="hide-m">الضريبة</th><th></th></tr></thead>
+    <tbody>${filingRows(list, showCompany) || `<tr><td colspan="9" class="empty">لا توجد إقرارات</td></tr>`}</tbody></table></div>`;
+}
+function tabFilings(c) {
+  const list = S.filings.filter(f => f.companyId === c.id).sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || ''));
+  $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${can('edit') ? `<button class="btn gold" onclick="editFiling(null,'${c.id}')">＋ إقرار جديد</button>` : ''}</div>${filingTable(list, false)}`;
+}
+async function quickStatus(id, status) {
+  const f = S.filings.find(x => x.id === id);
+  const row = { id, status };
+  if (status === 'تم التقديم' && !f.submittedDate) row.submittedDate = today();
+  try { await saveRow('FILINGS', Object.assign({}, f, row), S.filings); toast('تم تحديث الحالة'); route(); } catch (e) { toast(errMsg(e), 1); route(); }
+}
+function editFiling(f, companyId) {
+  const isNew = !f;
+  const vals = f || { companyId: companyId || '', status: 'لم يبدأ', type: T.VAT };
+  const m = openForm({
+    title: isNew ? '＋ إقرار جديد' : '✏️ ' + esc(f.type) + ' — ' + esc(periodLabel(f.period)), fields: FILING_FIELDS, values: vals,
+    extraFoot: !isNew && can('delete') ? `<button class="btn danger" data-del style="margin-inline-start:auto">🗑 حذف</button>` : '',
+    onSave: async v => {
+      if (!/^\d{4}(-\d{2}|-Q[1-4])?$/.test(v.period)) { toast('صيغة الفترة: 2026-11 أو 2026-Q4 أو 2025', 1); return false; }
+      if (v.status === 'تم التقديم' && !v.submittedDate) v.submittedDate = today();
+      if (!isNew) v.id = f.id; await saveRow('FILINGS', Object.assign({}, f || {}, v), S.filings); toast('تم الحفظ'); route();
+    }
+  });
+  const del = $('[data-del]', m); if (del) del.onclick = async () => { if (await removeRow('FILINGS', f.id, S.filings)) { m.remove(); route(); } };
+  // اقتراح موعد تلقائي عند كتابة الفترة
+  const sug = () => {
+    const per = $('#f_period', m).value.trim(), ty = $('#f_type', m).value, due = $('#f_dueDate', m); if (due.value) return;
+    const R = rules(); let mm;
+    if ((mm = per.match(/^(\d{4})-(\d{2})$/))) due.value = dueFor(+mm[1], +mm[2], ty === T.PAYM ? { offset: 1, day: 15 } : R.VAT);
+    else if ((mm = per.match(/^(\d{4})-Q([1-4])$/))) due.value = dueFor(+mm[1], +mm[2] * 3, ty === T.PAY ? R.PAY : ty === T.WHT ? R.WHT : R.VATQ);
+    else if (/^\d{4}$/.test(per)) { const c = comp($('#f_companyId', m).value); const r = c && INDIVIDUAL_FORMS.includes(c.legalForm) ? R.INC_IND : R.INC_CO; due.value = iso(new Date(+per + 1, r.month - 1, r.day)); }
+  };
+  $('#f_period', m).addEventListener('change', sug);
+}
+function uploadFilingPdf(id) {
+  const f = S.filings.find(x => x.id === id);
+  pickFile('application/pdf,image/*', async file => {
+    if (file.size > 25 * 1024 * 1024) return toast('الملف أكبر من 25 ميجا', 1);
+    const name = (compName(f.companyId) + ' - ' + f.type + ' - ' + periodLabel(f.period)).replace(/[\\\/:*?"<>|]/g, '_') + '.' + (file.name.split('.').pop() || 'pdf');
+    try { const r = await api('upload', { companyId: f.companyId, filingId: id, name, mime: file.type, data: await fileToB64(file) }); upsertLocal(S.filings, r.row); toast('تم رفع الملف على Drive'); route(); }
+    catch (e) { toast(errMsg(e), 1); }
+  });
+}
+function pickFile(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
+async function downloadFile(fileId, client) {
+  try {
+    const r = await api(client ? 'clientFile' : 'getFile', { fileId, token: client ? Portal.token : S.token });
+    downloadBlob(new Blob([b64d(r.data)], { type: r.mime || 'application/pdf' }), r.name);
+  } catch (e) { toast(errMsg(e), 1); }
+}
+
+/* ---------- مطالبات الشركة ---------- */
+function claimTable(list, showCompany) {
+  return `<div class="table-wrap"><table class="tbl"><thead><tr>${showCompany ? '<th>الشركة</th>' : ''}<th>البيان</th><th class="hide-m">النوع / الفترة</th><th>المبلغ</th><th class="hide-m">المسدد</th><th>المتبقي</th><th>الاستحقاق</th><th>الحالة</th><th></th></tr></thead><tbody>
+  ${list.map(x => { const rem = num(x.amount) - num(x.paid); return `<tr>${showCompany ? `<td><a href="#/company/${x.companyId}"><b>${esc(compName(x.companyId))}</b></a></td>` : ''}
+    <td>${esc(x.title)}</td><td class="hide-m">${esc(x.taxType || '')} ${x.period ? '· ' + esc(periodLabel(x.period)) : ''}</td><td class="num">${money(x.amount)}</td><td class="num hide-m">${money(x.paid || 0)}</td>
+    <td class="num bold">${money(rem)}</td><td class="nowrap">${x.dueDate ? `<span class="chip ${['مسددة', 'ملغاة'].includes(x.status) ? '' : sevOf(x.dueDate)}">${fd(x.dueDate)}</span>` : '—'}</td>
+    <td><span class="chip ${CLAIM_CLS[x.status] || ''}">${esc(x.status || 'مفتوحة')}</span></td>
+    <td class="nowrap"><button class="btn gold sm" onclick="printClaim('${x.id}')">🖨 PDF</button> <button class="btn ok sm" onclick="openWhatsApp(comp('${x.companyId}'))">💬</button>
+      ${can('claims') || can('edit') ? `<button class="btn ghost sm" onclick="editClaim(S.claims.find(c=>c.id==='${x.id}'))">✏️</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">لا توجد مطالبات</td></tr>`}</tbody></table></div>`;
+}
+function tabClaims(c) {
+  const list = S.claims.filter(x => x.companyId === c.id).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const rem = list.filter(x => !['مسددة', 'ملغاة'].includes(x.status)).reduce((s, x) => s + num(x.amount) - num(x.paid), 0);
+  $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${can('claims') || can('edit') ? `<button class="btn gold" onclick="editClaim(null,'${c.id}')">＋ مطالبة جديدة</button>` : ''}<span class="chip warn">المتبقي: ${money(rem)} ج.م</span></div>${claimTable(list, false)}`;
+}
+function editClaim(x, companyId) {
+  const isNew = !x;
+  const m = openForm({
+    title: isNew ? '＋ مطالبة جديدة' : '✏️ تعديل مطالبة', fields: CLAIM_FIELDS, values: x || { companyId: companyId || '', status: 'مفتوحة', dueDate: addDays(today(), 7) },
+    extraFoot: !isNew && can('delete') ? `<button class="btn danger" data-del style="margin-inline-start:auto">🗑 حذف</button>` : '',
+    onSave: async v => {
+      if (num(v.paid) >= num(v.amount) && num(v.amount) > 0 && v.status !== 'ملغاة') v.status = 'مسددة';
+      else if (num(v.paid) > 0 && v.status === 'مفتوحة') v.status = 'مسددة جزئيًا';
+      if (!isNew) v.id = x.id; await saveRow('CLAIMS', Object.assign({}, x || {}, v), S.claims); toast('تم الحفظ'); route();
+    }
+  });
+  const del = $('[data-del]', m); if (del) del.onclick = async () => { if (await removeRow('CLAIMS', x.id, S.claims)) { m.remove(); route(); } };
+}
+
+/* ---------- مواعيد الشركة ---------- */
+function tabDates(c) {
+  const items = allItems().filter(i => i.companyId === c.id);
+  $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${can('edit') ? `<button class="btn gold" onclick="editEvent(null,'${c.id}')">＋ موعد / تذكير</button>` : ''}<button class="btn ghost" onclick="exportIcs(allItems().filter(i=>i.companyId==='${c.id}'),'${esc(c.name)}')">📲 إضافة للتقويم (ICS)</button></div>
+  <div class="card">${items.map(itemRow).join('') || '<div class="empty">لا توجد مواعيد</div>'}</div>`;
+}
+function editEvent(e, companyId, date) {
+  const isNew = !e;
+  const m = openForm({
+    title: isNew ? '＋ موعد / تذكير' : '✏️ تعديل موعد', fields: EVENT_FIELDS, values: e || { companyId: companyId || '', date: date || today(), kind: 'متابعة', done: 'لا' }, wide: false,
+    extraFoot: !isNew && can('delete') ? `<button class="btn danger" data-del style="margin-inline-start:auto">🗑 حذف</button>` : '',
+    onSave: async v => { if (!isNew) v.id = e.id; await saveRow('EVENTS', Object.assign({}, e || {}, v), S.events); toast('تم الحفظ'); route(); }
+  });
+  const del = $('[data-del]', m); if (del) del.onclick = async () => { if (await removeRow('EVENTS', e.id, S.events)) { m.remove(); route(); } };
+}
+
+/* ---------- مستندات الشركة ---------- */
+function tabDocs(c) {
+  const list = S.docs.filter(d => d.companyId === c.id).sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || ''));
+  const fl = S.filings.filter(f => f.companyId === c.id && f.fileId);
+  $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${can('edit') ? `<button class="btn gold" onclick="uploadDoc('${c.id}')">⬆️ رفع مستند</button>` : ''}<span class="mute small">الملفات محفوظة في فولدر الشركة على Google Drive (خاص بالمكتب).</span></div>
+  <div class="card"><h3>📎 مستندات الشركة</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>المستند</th><th class="hide-m">تاريخ الرفع</th><th>يظهر للممول</th><th></th></tr></thead><tbody>
+  ${list.map(d => `<tr><td><b>${esc(d.title)}</b><div class="mute small">${esc(d.fileName)}</div></td><td class="hide-m nowrap">${fdt(d.uploadedAt)}</td>
+    <td>${can('edit') ? `<select class="inp sm" onchange="docVisible('${d.id}',this.value)">${YN.map(y => `<option ${y === d.clientVisible ? 'selected' : ''}>${y}</option>`).join('')}</select>` : esc(d.clientVisible)}</td>
+    <td class="nowrap"><button class="btn ghost sm" onclick="downloadFile('${d.fileId}')">⬇️ تحميل</button>${can('delete') ? ` <button class="btn danger sm" onclick="delDoc('${d.id}')">🗑</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا توجد مستندات</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3>🧾 ملفات الإقرارات</h3>${fl.map(f => `<div class="list-item" onclick="downloadFile('${f.fileId}')"><span class="chip ok">PDF</span><div class="t"><b>${esc(f.type)} — ${esc(periodLabel(f.period))}</b><span class="mute small">${esc(f.fileName)}</span></div></div>`).join('') || '<div class="empty">لا توجد ملفات إقرارات مرفوعة</div>'}</div>`;
+}
+function uploadDoc(companyId) {
+  pickFile('application/pdf,image/*,.doc,.docx,.xls,.xlsx', file => {
+    openForm({
+      title: '⬆️ رفع مستند', wide: false, values: { title: file.name.replace(/\.[^.]+$/, ''), clientVisible: 'لا' },
+      fields: [{ k: 'title', l: 'اسم المستند', req: 1, full: 1 }, { k: 'clientVisible', l: 'يظهر للممول في البوابة؟', t: 'select', o: YN, full: 1 }],
+      saveText: 'رفع', onSave: async v => {
+        if (file.size > 25 * 1024 * 1024) { toast('الملف أكبر من 25 ميجا', 1); return false; }
+        const r = await api('upload', { companyId, title: v.title, clientVisible: v.clientVisible, name: file.name, mime: file.type, data: await fileToB64(file) });
+        S.docs.push(r.doc); toast('تم الرفع'); route();
+      }
+    });
+  });
+}
+async function docVisible(id, v) { const d = S.docs.find(x => x.id === id); try { await saveRow('DOCS', { id, clientVisible: v, companyId: d.companyId, title: d.title }, S.docs); toast('تم التحديث'); } catch (e) { toast(errMsg(e), 1); } }
+async function delDoc(id) { if (await removeRow('DOCS', id, S.docs, 'سيتم حذف المستند ونقل الملف لسلة مهملات Drive. متأكد؟')) route(); }
+
+/* ---------- بوابة الممول ---------- */
+function portalUrl() { return S.settings.portalUrl || CONFIG.PORTAL_URL || (location.origin + location.pathname + '?portal'); }
+function tabPortal(c) {
+  const on = c.portalEnabled === 'نعم';
+  $('#ctab').innerHTML = `<div class="card"><h3>🌐 بوابة الممول</h3>
+    <p>يدخل الممول من الرابط برقم التسجيل الضريبي والرقم السري، ويشاهد إقراراته وحالتها ويحمّل ملفات الـ PDF والمستندات المسموح بها ومطالباته ومواعيد التجديد. <b>لا تظهر له كلمات السر ولا الملاحظات الداخلية.</b></p>
+    ${kv([['الحالة', on ? '<span class="chip ok">مفعّلة</span>' : '<span class="chip">غير مفعّلة</span>'], ['رقم سري مُنشأ', c.hasPortalCode === 'نعم' ? 'نعم' : 'لا'], ['رابط البوابة', `<span dir="ltr" class="small">${esc(portalUrl())}</span>`]])}
+    <div class="btns" style="margin-top:14px">${can('edit') ? `<button class="btn gold" onclick="newClientCode('${c.id}')">🔑 ${c.hasPortalCode === 'نعم' ? 'إنشاء رقم سري جديد' : 'تفعيل وإنشاء رقم سري'}</button>
+      ${on ? `<button class="btn danger" onclick="disablePortal('${c.id}')">إيقاف البوابة لهذا الممول</button>` : ''}` : ''}
+      <button class="btn ghost" onclick="copyText(portalUrl())">نسخ الرابط</button></div></div>`;
+}
+async function newClientCode(id) {
+  const c = comp(id);
+  if (c.hasPortalCode === 'نعم' && !(await confirmBox('سيتم إلغاء الرقم السري الحالي وإنشاء رقم جديد. متابعة؟'))) return;
+  const code = randCode(8);
+  try {
+    const r = await api('setClientCode', { companyId: id, code, enabled: 'نعم' }); upsertLocal(S.companies, r.row);
+    const msg = `السادة ${c.name}\nيمكنكم متابعة إقراراتكم الضريبية وتحميلها من بوابة ${officeName()}:\n${portalUrl()}\nرقم التسجيل الضريبي: ${c.taxNo}\nالرقم السري: ${code}\n(يمكنكم تغيير الرقم السري من داخل البوابة)`;
+    const m = modal('🔑 الرقم السري للممول', `<p class="mute small" style="margin-top:0">هذا الرقم يظهر مرة واحدة فقط ولا يُحفظ إلا مشفرًا. انسخه وأرسله للممول.</p><div class="code-show">${code}</div>
+      <textarea class="inp" style="margin-top:12px;min-height:130px" readonly>${esc(msg)}</textarea>`,
+      `<button class="btn gold" data-cp>نسخ الرسالة</button><button class="btn ok" data-wa>💬 إرسال واتساب</button>`);
+    $('[data-cp]', m).onclick = () => copyText(msg);
+    $('[data-wa]', m).onclick = () => { const n = waNumber(c.phone); window.open('https://wa.me/' + (n || '') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener'); };
+    route();
+  } catch (e) { toast(errMsg(e), 1); }
+}
+async function disablePortal(id) {
+  if (!(await confirmBox('إيقاف دخول هذا الممول على البوابة؟'))) return;
+  try { const r = await api('setClientCode', { companyId: id, enabled: 'لا' }); upsertLocal(S.companies, r.row); toast('تم الإيقاف'); route(); } catch (e) { toast(errMsg(e), 1); }
+}
+/* ============================ صفحة الإقرارات ============================ */
+const FF = { q: '', type: '', status: '', month: '', flag: 'open' };
+function viewFilings() {
+  setTitle('الإقرارات');
+  $('#view').innerHTML = `<div class="toolbar">
+    <input class="inp grow" id="fq" placeholder="🔎 اسم الشركة أو رقم التسجيل" value="${esc(FF.q)}">
+    <select class="inp sm" id="ft"><option value="">كل الأنواع</option>${FILING_TYPES.map(t => `<option ${FF.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <select class="inp sm" id="fs"><option value="">كل الحالات</option>${STATUSES.map(t => `<option ${FF.status === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <select class="inp sm" id="ff"><option value="open" ${FF.flag === 'open' ? 'selected' : ''}>غير المقدمة</option><option value="late" ${FF.flag === 'late' ? 'selected' : ''}>المتأخرة فقط</option><option value="" ${FF.flag === '' ? 'selected' : ''}>الكل</option></select>
+    <label class="small mute">شهر الاستحقاق <input type="month" class="inp sm" id="fm" value="${esc(FF.month)}"></label>
+  </div>
+  <div class="btns" style="margin-bottom:12px">${can('edit') ? `<button class="btn gold" onclick="editFiling()">＋ إقرار جديد</button><button class="btn" onclick="generateDialog()">⚡ توليد إقرارات فترة</button><button class="btn ghost" onclick="importDialog('filings')">📥 استيراد</button>` : ''}
+    ${can('export') ? '<button class="btn ghost" onclick="exportExcel()">📤 تصدير Excel</button>' : ''}<button class="btn ghost" onclick="printFilingsList()">🖨 طباعة القائمة</button><span class="mute small" id="fcount"></span></div>
+  <div id="ftable"></div>`;
+  const draw = () => {
+    const q = FF.q.toLowerCase(), qn = normTax(FF.q);
+    window._fl = S.filings.filter(f => { const c = comp(f.companyId); if (!c) return false;
+      return (!q || c.name.toLowerCase().includes(q) || (qn && normTax(c.taxNo).includes(qn))) && (!FF.type || f.type === FF.type) && (!FF.status || f.status === FF.status) &&
+        (!FF.month || (f.dueDate || '').slice(0, 7) === FF.month) && (!FF.flag || (FF.flag === 'open' && !DONE.includes(f.status)) || (FF.flag === 'late' && isOverdue(f))); })
+      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || '') || compName(a.companyId).localeCompare(compName(b.companyId), 'ar'));
+    $('#fcount').textContent = window._fl.length + ' إقرار';
+    $('#ftable').innerHTML = filingTable(window._fl.slice(0, 600), true) + (window._fl.length > 600 ? '<p class="mute small">يتم عرض أول 600 — استخدم الفلاتر.</p>' : '');
+  };
+  $('#fq').oninput = debounce(e => { FF.q = e.target.value; draw(); });
+  [['ft', 'type'], ['fs', 'status'], ['ff', 'flag'], ['fm', 'month']].forEach(([id, k]) => $('#' + id).onchange = e => { FF[k] = e.target.value; draw(); });
+  draw();
+}
+function planFilings(month, year) {
+  const out = [], R = rules();
+  const exist = new Set(S.filings.map(f => f.companyId + '|' + f.type + '|' + f.period));
+  const push = (c, type, period, due) => { const k = c.id + '|' + type + '|' + period; if (exist.has(k)) return; exist.add(k); out.push({ companyId: c.id, type, period, dueDate: due, status: 'لم يبدأ' }); };
+  if (month) {
+    const [y, m] = month.split('-').map(Number); const qEnd = m % 3 === 0; const qp = y + '-Q' + Math.ceil(m / 3);
+    S.companies.forEach(c => {
+      const simp = c.regime === 'تسهيلات';
+      if (c.hasVat === 'نعم') { if (!simp) push(c, T.VAT, month, dueFor(y, m, R.VAT)); else if (qEnd) push(c, T.VAT, qp, dueFor(y, m, R.VATQ)); }
+      if (c.hasPayroll === 'نعم' && qEnd) push(c, T.PAY, qp, dueFor(y, m, R.PAY));
+      if (c.hasWht === 'نعم' && !simp && qEnd) push(c, T.WHT, qp, dueFor(y, m, R.WHT));
+    });
+  }
+  if (year) {
+    const y = Number(year);
+    S.companies.forEach(c => { if (c.hasIncome === 'نعم') { const r = INDIVIDUAL_FORMS.includes(c.legalForm) ? R.INC_IND : R.INC_CO; push(c, T.INC, String(y), iso(new Date(y + 1, r.month - 1, r.day))); } });
+  }
+  return out;
+}
+function generateDialog(month) {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  const m = modal('⚡ توليد الإقرارات تلقائيًا', `<p class="mute small" style="margin-top:0">تنشئ المنصة الإقرارات المطلوبة لكل شركة حسب التزاماتها (قيمة مضافة شهري للنظام العام وربع سنوي للتسهيلات، نموذج 4 ونموذج 41 ربع سنوي، الدخل سنوي) مع آخر موعد للتقديم. الإقرارات الموجودة لا تتكرر.</p>
+    <div class="form-grid"><div class="field"><label>إقرارات شهر (الفترة الضريبية)</label><input type="month" class="inp" id="gm" value="${month || iso(d).slice(0, 7)}"></div>
+    <div class="field"><label>إقرارات الدخل السنوية عن سنة</label><input type="number" class="inp" id="gy" placeholder="مثال: ${new Date().getFullYear() - 1}"></div></div>
+    <div id="gprev" class="banner" style="margin:14px 0 0"></div>`, `<button class="btn gold" id="gok">إنشاء</button><button class="btn ghost" data-close3>إلغاء</button>`);
+  const prev = () => { const p = planFilings($('#gm', m).value, $('#gy', m).value); m._plan = p; const by = {}; p.forEach(x => by[x.type] = (by[x.type] || 0) + 1);
+    $('#gprev', m).innerHTML = p.length ? 'سيتم إنشاء ' + p.length + ' إقرار: ' + Object.entries(by).map(([k, v]) => k + ' (' + v + ')').join('، ') : 'لا توجد إقرارات جديدة لهذه الفترة (ربما تم توليدها من قبل).'; };
+  $('#gm', m).onchange = prev; $('#gy', m).oninput = prev; prev();
+  $('[data-close3]', m).onclick = () => m.remove();
+  $('#gok', m).onclick = async () => {
+    if (!m._plan.length) return toast('لا يوجد ما يتم إنشاؤه', 1);
+    try { const r = await api('bulkSave', { table: 'FILINGS', rows: m._plan }); r.rows.forEach(x => upsertLocal(S.filings, x)); m.remove(); toast('تم إنشاء ' + r.added + ' إقرار'); route(); }
+    catch (e) { toast(errMsg(e), 1); }
+  };
+}
+
+/* ============================ التقويم ============================ */
+let CAL = { month: today().slice(0, 7), sel: today() };
+function viewCalendar() {
+  setTitle('التقويم والتذكيرات');
+  const [y, m] = CAL.month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1); const startOffset = (first.getDay() + 1) % 7; // السبت أول الأسبوع
+  const start = new Date(y, m - 1, 1 - startOffset);
+  const items = allItems(); const byDate = {}; items.forEach(i => (byDate[i.date] = byDate[i.date] || []).push(i));
+  let cells = ''; const t = today();
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = iso(d); const its = byDate[k] || [];
+    if (i >= 35 && d.getMonth() !== m - 1) break;
+    cells += `<div class="day ${d.getMonth() !== m - 1 ? 'out' : ''} ${k === t ? 'today' : ''} ${k === CAL.sel ? 'sel' : ''}" onclick="CAL.sel='${k}';viewCalendar()">
+      <span class="n">${d.getDate()}</span>${its.slice(0, 3).map(x => `<div class="ev ${x.sev}">${x.icon} ${esc(x.companyId ? shortName(compName(x.companyId)) : x.title)}</div>`).join('')}${its.length > 3 ? `<div class="more">+${its.length - 3}</div>` : ''}
+      <div class="cnt">${its.slice(0, 4).map(x => `<span class="dot ${x.sev}"></span>`).join('')}</div></div>`;
+  }
+  const sel = byDate[CAL.sel] || [];
+  const upcoming = items.filter(i => i.date >= t).slice(0, 40);
+  $('#view').innerHTML = `<div class="btns" style="margin-bottom:12px">
+      <button class="btn ghost" onclick="calMove(1)">→ السابق</button><b style="font-size:17px;min-width:130px;text-align:center">${MON_AR[m - 1]} ${y}</b><button class="btn ghost" onclick="calMove(-1)">التالي ←</button>
+      <button class="btn ghost sm" onclick="CAL.month=today().slice(0,7);CAL.sel=today();viewCalendar()">اليوم</button><span style="flex:1"></span>
+      ${can('edit') ? `<button class="btn gold" onclick="editEvent(null,'',CAL.sel)">＋ موعد / تذكير</button><button class="btn" onclick="syncGCal()">🔄 مزامنة Google Calendar</button>` : ''}
+      <button class="btn ghost" onclick="exportIcs(allItems().filter(i=>i.date>=today()),'مواعيد الضرائب')">📲 تصدير ICS</button></div>
+    <div class="grid" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)" id="calGrid">
+      <div class="card"><div class="cal">${DOW_AR.map(d => `<div class="dow">${d}</div>`).join('')}${cells}</div>
+        <div class="btns small mute" style="margin-top:10px"><span><span class="dot bad"></span> متأخر</span><span><span class="dot warn"></span> قريب</span><span><span class="dot info"></span> قادم</span></div></div>
+      <div><div class="card"><h3>📌 ${fd(CAL.sel)}</h3>${sel.map(itemRow).join('') || '<div class="empty">لا توجد مواعيد في هذا اليوم</div>'}</div>
+        <div class="card"><h3>القادم</h3>${upcoming.map(itemRow).join('') || '<div class="empty">—</div>'}</div></div></div>`;
+  if (window.innerWidth < 900) $('#calGrid').style.gridTemplateColumns = 'minmax(0,1fr)';
+}
+function shortName(n) { return String(n || '').replace(/^(شركة|مؤسسة|منشأة|مكتب)\s+/, ''); }
+function calMove(dir) { const [y, m] = CAL.month.split('-').map(Number); const d = new Date(y, m - 1 - dir, 1); CAL.month = iso(d).slice(0, 7); viewCalendar(); }
+async function syncGCal() {
+  toast('جارٍ المزامنة مع Google Calendar... قد تستغرق دقيقة أول مرة');
+  try {
+    const r = await api('syncCalendar');
+    if (r.demo) return toast('في وضع التجربة لا تتم المزامنة. بعد الربط ستُنشأ المواعيد في تقويم «' + r.calendar + '»');
+    toast(`تمت المزامنة مع «${r.calendar}»: ${r.created} جديد، ${r.updated} تعديل، ${r.removed} حذف${r.partial ? ' (لم تكتمل، ستستكمل تلقائيًا)' : ''}`);
+  } catch (e) { toast(errMsg(e), 1); }
+}
+function exportIcs(items, name) {
+  const days = Math.max(0, Number(S.settings.reminderDays || 3));
+  const pad = s => String(s).replace(/[,;\\]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ev = items.map(i => {
+    const d = i.date.replace(/-/g, ''); const n = iso(new Date(pd(i.date).getTime() + 86400000)).replace(/-/g, '');
+    const title = i.icon + ' ' + i.title + (i.companyId ? ' — ' + compName(i.companyId) : '');
+    return ['BEGIN:VEVENT', 'UID:' + i.kind + '-' + i.ref.id + '-' + i.date + '@tax-platform', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + n, 'SUMMARY:' + pad(title),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + pad(title), 'TRIGGER:-PT' + Math.max(0, days * 24 - 9) + 'H', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + pad(title), 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'].join('\r\n');
+  });
+  if (!ev.length) return toast('لا توجد مواعيد للتصدير', 1);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tax Platform//AR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + pad(name)].concat(ev, ['END:VCALENDAR']).join('\r\n');
+  downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), name.replace(/[\\\/:*?"<>|]/g, '_') + '.ics');
+  toast('افتح الملف على الموبايل أو الكمبيوتر لإضافة المواعيد للتقويم');
+}
+
+/* ============================ المطالبات ============================ */
+const KF = { q: '', status: 'open' };
+function viewClaims() {
+  setTitle('المطالبات');
+  $('#view').innerHTML = `<div class="toolbar"><input class="inp grow" id="kq" placeholder="🔎 اسم الشركة أو البيان" value="${esc(KF.q)}">
+    <select class="inp sm" id="ks"><option value="open" ${KF.status === 'open' ? 'selected' : ''}>المفتوحة</option>${CLAIM_STATUSES.map(s => `<option ${KF.status === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="" ${KF.status === '' ? 'selected' : ''}>الكل</option></select></div>
+    <div class="btns" style="margin-bottom:12px">${can('claims') || can('edit') ? '<button class="btn gold" onclick="editClaim()">＋ مطالبة جديدة</button>' : ''}<span class="chip warn" id="ktot"></span></div><div id="ktable"></div>`;
+  const draw = () => {
+    const q = KF.q.toLowerCase();
+    const list = S.claims.filter(x => comp(x.companyId) && (!q || compName(x.companyId).toLowerCase().includes(q) || (x.title || '').toLowerCase().includes(q)) &&
+      (!KF.status || (KF.status === 'open' ? !['مسددة', 'ملغاة'].includes(x.status) : x.status === KF.status))).sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9'));
+    $('#ktot').textContent = 'إجمالي المتبقي: ' + money(list.filter(x => !['مسددة', 'ملغاة'].includes(x.status)).reduce((s, x) => s + num(x.amount) - num(x.paid), 0)) + ' ج.م';
+    $('#ktable').innerHTML = claimTable(list, true);
+  };
+  $('#kq').oninput = debounce(e => { KF.q = e.target.value; draw(); }); $('#ks').onchange = e => { KF.status = e.target.value; draw(); };
+  draw();
+}
+
+/* ============================ المستخدمون ============================ */
+const PERM_LABELS = { viewSecrets: 'رؤية كلمات سر الممولين', edit: 'إضافة وتعديل البيانات', delete: 'الحذف', claims: 'المطالبات', export: 'التصدير إلى Excel', admin: 'مدير (كل الصلاحيات)' };
+function viewUsers() {
+  setTitle('المستخدمون');
+  if (!can('admin')) return $('#view').innerHTML = '<div class="empty">غير مسموح</div>';
+  $('#view').innerHTML = `<div class="btns" style="margin-bottom:12px"><button class="btn gold" onclick="editUser()">＋ مستخدم جديد</button></div>
+  <div class="table-wrap"><table class="tbl"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th class="hide-m">الصلاحيات</th><th>الحالة</th><th class="hide-m">آخر دخول</th><th></th></tr></thead><tbody>
+  ${S.users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td dir="ltr" style="text-align:right">${esc(u.username)}</td><td>${u.role === 'admin' ? '<span class="chip gold">مدير</span>' : 'موظف'}</td>
+    <td class="hide-m"><div class="badges">${Object.keys(PERM_LABELS).filter(k => u.perms[k] && k !== 'admin').map(k => `<span class="chip info">${PERM_LABELS[k]}</span>`).join('')}</div></td>
+    <td>${u.active === 'نعم' ? '<span class="chip ok">نشط</span>' : '<span class="chip bad">موقوف</span>'}</td><td class="hide-m nowrap">${fdt(u.lastLogin)}</td>
+    <td><button class="btn ghost sm" onclick="editUser('${u.id}')">✏️</button></td></tr>`).join('')}</tbody></table></div>
+  <p class="mute small">ملاحظة: صلاحية «رؤية كلمات السر» لا تكفي وحدها — المستخدم يحتاج أيضًا «مفتاح الخزنة» الذي تعطيه له أنت.</p>`;
+}
+function editUser(id) {
+  const u = id ? S.users.find(x => x.id === id) : { role: 'staff', perms: { edit: true }, active: 'نعم' };
+  const m = modal(id ? '✏️ تعديل مستخدم' : '＋ مستخدم جديد', `<div class="form-grid">
+    ${fieldHtml({ k: 'name', l: 'الاسم', req: 1 }, u.name)}${fieldHtml({ k: 'username', l: 'اسم المستخدم (إنجليزي)', req: 1 }, u.username)}
+    ${fieldHtml({ k: 'password', l: id ? 'كلمة سر جديدة (اتركها فارغة بدون تغيير)' : 'كلمة السر (8 أحرف على الأقل)', t: 'password', req: !id })}
+    ${fieldHtml({ k: 'role', l: 'الدور', t: 'select', o: [{ v: 'staff', t: 'موظف' }, { v: 'admin', t: 'مدير' }] }, u.role)}
+    ${fieldHtml({ k: 'active', l: 'الحالة', t: 'select', o: [{ v: 'نعم', t: 'نشط' }, { v: 'لا', t: 'موقوف' }] }, u.active)}
+    <div class="field full"><label>الصلاحيات</label><div class="checks">${Object.keys(PERM_LABELS).filter(k => k !== 'admin').map(k => `<label><input type="checkbox" data-p="${k}" ${u.perms[k] ? 'checked' : ''}> ${PERM_LABELS[k]}</label>`).join('')}</div></div></div>`,
+    `<button class="btn gold" data-s>💾 حفظ</button><button class="btn ghost" data-c>إلغاء</button>`, { wide: true, sticky: true });
+  $('[data-c]', m).onclick = () => m.remove();
+  $('[data-s]', m).onclick = async () => {
+    const g = k => $('#f_' + k, m).value.trim(); const perms = {}; $$('[data-p]', m).forEach(c => { if (c.checked) perms[c.dataset.p] = true; });
+    if (!g('name') || !g('username')) return toast('أكمل الاسم واسم المستخدم', 1);
+    try { const r = await api('saveUser', { user: { id: id || '', name: g('name'), username: g('username').toLowerCase(), role: g('role'), active: g('active'), perms }, password: g('password') });
+      upsertLocal(S.users, r.user); m.remove(); toast('تم الحفظ'); route(); } catch (e) { toast(errMsg(e), 1); }
+  };
+}
+
+/* ============================ الإعدادات ============================ */
+function viewSettings() {
+  setTitle('الإعدادات');
+  if (!can('admin')) return $('#view').innerHTML = '<div class="empty">غير مسموح</div>';
+  const s = S.settings, R = rules();
+  const ruleRow = (k, l) => `<tr><td>${l}</td><td><input class="inp sm" style="width:80px" data-r="${k}.offset" value="${R[k].offset}"></td><td><input class="inp sm" style="width:80px" data-r="${k}.day" value="${R[k].day}"></td></tr>`;
+  $('#view').innerHTML = `<div class="card"><h3>🏢 بيانات المكتب (تظهر في التقارير والمطالبات وبوابة الممول)</h3><div class="form-grid">
+    ${fieldHtml({ k: 'officeName', l: 'اسم المكتب', full: 1 }, s.officeName)}${fieldHtml({ k: 'officeAddress', l: 'العنوان', full: 1 }, s.officeAddress)}
+    ${fieldHtml({ k: 'officePhone', l: 'تليفون المكتب' }, s.officePhone)}${fieldHtml({ k: 'officeWhatsapp', l: 'واتساب المكتب (للممولين)' }, s.officeWhatsapp)}
+    ${fieldHtml({ k: 'portalUrl', l: 'رابط بوابة الممول (اختياري)', full: 1, hint: 'لو تركته فارغًا: رابط هذه الصفحة + ?portal' }, s.portalUrl)}</div></div>
+  <div class="card"><h3>🔔 التنبيهات والتقويم</h3><div class="form-grid">
+    ${fieldHtml({ k: 'notifyEmails', l: 'إيميلات ملخص المواعيد اليومي (افصل بفاصلة)', full: 1 }, s.notifyEmails)}
+    ${fieldHtml({ k: 'calendarName', l: 'اسم تقويم Google' }, s.calendarName)}
+    ${fieldHtml({ k: 'reminderDays', l: 'التذكير قبل الموعد بـ (أيام)', t: 'number' }, s.reminderDays || '3')}
+    ${fieldHtml({ k: 'docAlertDays', l: 'تنبيه تجديد المستندات قبل (أيام)', t: 'number' }, s.docAlertDays || '30')}</div>
+    <p class="mute small">السيرفر يعمل تلقائيًا كل يوم الساعة 8 صباحًا: نسخة احتياطية لقاعدة البيانات + مزامنة التقويم + إيميل بالمتأخرات والمواعيد القريبة.</p></div>
+  <div class="card"><h3>📆 مواعيد الإقرارات الافتراضية</h3><p class="mute small" style="margin-top:0">عدد الشهور بعد نهاية الفترة، واليوم (0 = آخر يوم في الشهر). راجعها مع أي تعديل تشريعي.</p>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>الإقرار</th><th>شهور بعد الفترة</th><th>اليوم</th></tr></thead><tbody>
+      ${ruleRow('VAT', 'القيمة المضافة — شهري (النظام العام)')}${ruleRow('VATQ', 'القيمة المضافة — ربع سنوي (تسهيلات)')}${ruleRow('PAY', 'نموذج 4 أجور ومرتبات — ربع سنوي')}${ruleRow('WHT', 'نموذج 41 خصم وإضافة — ربع سنوي')}
+      <tr><td>ضريبة الدخل — شركات (شهر/يوم من السنة التالية)</td><td><input class="inp sm" style="width:80px" data-r="INC_CO.month" value="${R.INC_CO.month}"></td><td><input class="inp sm" style="width:80px" data-r="INC_CO.day" value="${R.INC_CO.day}"></td></tr>
+      <tr><td>ضريبة الدخل — أشخاص طبيعيين ومهن حرة</td><td><input class="inp sm" style="width:80px" data-r="INC_IND.month" value="${R.INC_IND.month}"></td><td><input class="inp sm" style="width:80px" data-r="INC_IND.day" value="${R.INC_IND.day}"></td></tr>
+    </tbody></table></div></div>
+  <div class="btns" style="margin-bottom:16px"><button class="btn gold" onclick="saveSettings()">💾 حفظ الإعدادات</button><button class="btn" onclick="syncGCal()">🔄 مزامنة التقويم الآن</button></div>
+  <div class="card"><h3>🔐 مفتاح الخزنة</h3><p class="mute small" style="margin-top:0">تغيير المفتاح يعيد تشفير كل كلمات السر داخل متصفحك ثم يحفظها. بعد التغيير أبلغ الزملاء المسموح لهم بالمفتاح الجديد.</p>
+    <button class="btn danger" onclick="changeVault()">تغيير مفتاح الخزنة</button></div>`;
+}
+async function saveSettings() {
+  const o = {}; ['officeName', 'officeAddress', 'officePhone', 'officeWhatsapp', 'portalUrl', 'notifyEmails', 'calendarName', 'reminderDays', 'docAlertDays'].forEach(k => o[k] = $('#f_' + k).value.trim());
+  const R = JSON.parse(JSON.stringify(rules())); $$('[data-r]').forEach(el => { const [a, b] = el.dataset.r.split('.'); R[a][b] = Number(el.value) || 0; });
+  o.rules = JSON.stringify(R);
+  try { const r = await api('saveSettings', { settings: o }); S.settings = r.settings; toast('تم حفظ الإعدادات'); } catch (e) { toast(errMsg(e), 1); }
+}
+function changeVault() {
+  openForm({
+    title: '🔐 تغيير مفتاح الخزنة', wide: false, saveText: 'تغيير وإعادة التشفير',
+    fields: [{ k: 'old', l: 'المفتاح الحالي', t: 'password', req: 1, full: 1 }, { k: 'n1', l: 'المفتاح الجديد (10 أحرف على الأقل)', t: 'password', req: 1, full: 1 }, { k: 'n2', l: 'تأكيد المفتاح الجديد', t: 'password', req: 1, full: 1 }],
+    onSave: async v => {
+      if (v.n1.length < 10 || v.n1 !== v.n2) { toast('المفتاح الجديد قصير أو التأكيد غير مطابق', 1); return false; }
+      const oldKey = await Vault.test(v.old); if (!oldKey) { toast('المفتاح الحالي غير صحيح', 1); return false; }
+      busy(true);
+      try {
+        const nv = await Vault.create(v.n1); const rows = [];
+        for (const c of S.creds) rows.push({ id: c.id, secret: await Vault.enc(nv.key, await Vault.dec(oldKey, c.secret)), extra: await Vault.enc(nv.key, await Vault.dec(oldKey, c.extra)) });
+        await api('reencrypt', { creds: rows, vaultSalt: nv.salt, vaultCheck: nv.check });
+        S.settings.vaultSalt = nv.salt; S.settings.vaultCheck = nv.check; rows.forEach(r => Object.assign(S.creds.find(c => c.id === r.id), r));
+        Vault.key = nv.key; Vault.touch(); updateLock(); toast('تم تغيير مفتاح الخزنة وإعادة تشفير ' + rows.length + ' سجل');
+      } finally { busy(false); }
+    }
+  });
+}
+
+/* ============================ السجل ============================ */
+async function viewLog() {
+  setTitle('سجل العمليات');
+  if (!can('admin')) return $('#view').innerHTML = '<div class="empty">غير مسموح</div>';
+  $('#view').innerHTML = '<div class="empty">جارٍ التحميل...</div>';
+  try {
+    const r = await api('getLog');
+    $('#view').innerHTML = `<div class="toolbar"><input class="inp grow" id="lq" placeholder="🔎 بحث في السجل (اسم، عملية، شركة)"></div><div class="table-wrap"><table class="tbl"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody id="ltb"></tbody></table></div>`;
+    const draw = () => { const q = $('#lq').value.trim(); $('#ltb').innerHTML = r.log.filter(l => !q || JSON.stringify(l).includes(q)).map(l => `<tr><td class="nowrap">${fdt(l.at)}</td><td>${esc(l.user)}</td><td>${/سر/.test(l.action) ? '🔑 ' : ''}${esc(l.action)}</td><td class="small">${esc(l.details)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا توجد عمليات</td></tr>'; };
+    $('#lq').oninput = debounce(draw); draw();
+  } catch (e) { toast(errMsg(e), 1); }
+}
+/* ============================ Excel ============================ */
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+async function xlsx() { if (!window.XLSX) { busy(true); try { await loadScript(XLSX_URL); } finally { busy(false); } } return window.XLSX; }
+const COMPANY_XL = COMPANY_FIELDS.filter(f => f.k);
+const FILING_XL = [['taxNo', 'رقم التسجيل الضريبي'], ['type', 'نوع الإقرار'], ['period', 'الفترة'], ['dueDate', 'آخر موعد'], ['status', 'الحالة'], ['submittedDate', 'تاريخ التقديم'],
+  ['refNo', 'رقم الإقرار'], ['revenue', 'رقم الأعمال'], ['salesInvoices', 'فواتير المبيعات'], ['purchases', 'المشتريات'], ['taxDue', 'الضريبة المستحقة'], ['taxPaid', 'المسدد'], ['notes', 'ملاحظات']];
+const CRED_XL = [['taxNo', 'رقم التسجيل الضريبي'], ['portal', 'البوابة'], ['url', 'الرابط'], ['username', 'اسم المستخدم'], ['secret', 'كلمة السر'], ['extra', 'الأكسس / رمز إضافي'], ['notes', 'ملاحظات']];
+const CLAIM_XL = [['title', 'البيان'], ['taxType', 'نوع الضريبة'], ['period', 'الفترة'], ['amount', 'المبلغ'], ['paid', 'المسدد'], ['dueDate', 'تاريخ الاستحقاق'], ['status', 'الحالة'], ['notes', 'ملاحظات']];
+
+function normDate(v) {
+  if (!v && v !== 0) return '';
+  if (v instanceof Date) return iso(new Date(v.getTime() + 12 * 3600000));
+  const s = String(v).trim(); let m;
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  if ((m = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/))) { const i = MON_EN.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (i >= 0) return m[3] + '-' + String(i + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0'); }
+  return s;
+}
+function normYN(v) { const s = String(v ?? '').trim().toLowerCase(); if (!s) return ''; return ['نعم', 'yes', 'y', '1', 'true', '✓', 'مسجل', 'مسجلة', 'x'].includes(s) ? 'نعم' : 'لا'; }
+function normPhone(v) { let s = String(v ?? '').trim(); if (/^1\d{9}$/.test(s)) s = '0' + s; return s; }
+function normPeriod(v) {
+  if (v instanceof Date) return iso(v).slice(0, 7);
+  const s = String(v ?? '').trim(); let m;
+  if ((m = s.match(/^(\d{4})[-\/](\d{1,2})$/))) return m[1] + '-' + m[2].padStart(2, '0');
+  if ((m = s.match(/^(\d{1,2})[-\/](\d{4})$/))) return m[2] + '-' + m[1].padStart(2, '0');
+  if ((m = s.match(/^(\d{4})\s*-?\s*[qQ]([1-4])$/))) return m[1] + '-Q' + m[2];
+  return s;
+}
+function sheetRows(wb, nameHint) {
+  const XL = window.XLSX; const name = wb.SheetNames.find(n => nameHint && n.includes(nameHint)) || wb.SheetNames[0];
+  return XL.utils.sheet_to_json(wb.Sheets[name], { defval: '', raw: true });
+}
+function mapRow(r, pairs) { const o = {}; const keys = Object.keys(r); pairs.forEach(([k, l]) => { const h = keys.find(x => x.trim() === l || x.trim() === k); if (h !== undefined) o[k] = r[h]; }); return o; }
+
+async function exportExcel() {
+  const XL = await xlsx(); const wb = XL.utils.book_new();
+  const ws1 = XL.utils.json_to_sheet(S.companies.map(c => { const o = {}; COMPANY_XL.forEach(f => o[f.l] = f.t === 'date' ? fdp(c[f.k]) : (c[f.k] ?? '')); return o; }));
+  const ws2 = XL.utils.json_to_sheet(S.filings.map(f => { const c = comp(f.companyId) || {}; const o = { 'اسم الشركة': c.name }; FILING_XL.forEach(([k, l]) => o[l] = k === 'taxNo' ? c.taxNo : (['dueDate', 'submittedDate'].includes(k) ? fdp(f[k]) : (f[k] ?? ''))); o['الفترة (عرض)'] = periodLabel(f.period); return o; }));
+  const ws3 = XL.utils.json_to_sheet(S.claims.map(x => { const c = comp(x.companyId) || {}; const o = { 'اسم الشركة': c.name, 'رقم التسجيل الضريبي': c.taxNo }; CLAIM_XL.forEach(([k, l]) => o[l] = k === 'dueDate' ? fdp(x[k]) : (x[k] ?? '')); o['المتبقي'] = num(x.amount) - num(x.paid); return o; }));
+  const ws4 = XL.utils.json_to_sheet(S.creds.map(x => { const c = comp(x.companyId) || {}; return { 'اسم الشركة': c.name, 'رقم التسجيل الضريبي': c.taxNo, 'البوابة': x.portal, 'اسم المستخدم': x.username, 'كلمة السر': '(محفوظة مشفرة في المنصة)' }; }));
+  [ws1, ws2, ws3, ws4].forEach(ws => ws['!views'] = [{ RTL: true }]);
+  XL.utils.book_append_sheet(wb, ws1, 'الشركات'); XL.utils.book_append_sheet(wb, ws2, 'الإقرارات'); XL.utils.book_append_sheet(wb, ws3, 'المطالبات'); XL.utils.book_append_sheet(wb, ws4, 'البوابات');
+  wb.Workbook = { Views: [{ RTL: true }] };
+  XL.writeFile(wb, 'منصة الضرائب - ' + fdp(today()) + '.xlsx');
+}
+async function downloadTemplate(kind) {
+  const XL = await xlsx(); const wb = XL.utils.book_new();
+  const heads = kind === 'filings' ? FILING_XL.map(x => x[1]) : kind === 'creds' ? CRED_XL.map(x => x[1]) : COMPANY_XL.map(f => f.l);
+  const sample = kind === 'filings' ? ['100-200-300', T.VAT, '2026-11', '31-12-2026', 'لم يبدأ', '', '', '', '', '', '', '', ''] :
+    kind === 'creds' ? ['100-200-300', PORTALS[0], '', 'user.name', 'P@ssw0rd', '', ''] : COMPANY_XL.map(f => ({ name: 'شركة مثال', taxNo: '100-200-300', regime: 'عام', hasVat: 'نعم', hasIncome: 'نعم' }[f.k] || ''));
+  const ws = XL.utils.aoa_to_sheet([heads, sample]); ws['!views'] = [{ RTL: true }];
+  XL.utils.book_append_sheet(wb, ws, 'نموذج'); XL.writeFile(wb, 'نموذج استيراد - ' + ({ filings: 'الإقرارات', creds: 'بيانات الدخول' }[kind] || 'الشركات') + '.xlsx');
+}
+function importDialog(kind = 'companies') {
+  const m = modal('📥 استيراد من Excel', `<div class="field" style="margin-bottom:10px"><label>نوع البيانات</label><select class="inp" id="ik">
+      <option value="companies" ${kind === 'companies' ? 'selected' : ''}>الشركات والممولين</option><option value="filings" ${kind === 'filings' ? 'selected' : ''}>الإقرارات</option><option value="creds">بيانات الدخول وكلمات السر (تُشفَّر قبل الحفظ)</option></select></div>
+    <p class="mute small">الصف الأول = عناوين الأعمدة بنفس أسماء الحقول في المنصة (نزّل النموذج). الشركة المسجلة من قبل بنفس رقم التسجيل الضريبي يتم تحديثها ولا تتكرر. التواريخ بصيغة يوم/شهر/سنة أو 2026-12-31.</p>
+    <div class="btns"><button class="btn ghost" id="itpl">⬇️ تنزيل النموذج</button><button class="btn gold" id="ipick">📂 اختيار ملف Excel</button></div><div id="iprev" style="margin-top:12px"></div>`, '', { wide: true });
+  $('#itpl', m).onclick = () => downloadTemplate($('#ik', m).value);
+  $('#ipick', m).onclick = () => pickFile('.xlsx,.xls,.csv', async file => {
+    const k = $('#ik', m).value;
+    if (k === 'creds' && !(await Vault.ensure())) return;
+    try {
+      const XL = await xlsx(); const wb = XL.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+      const raw = sheetRows(wb, k === 'filings' ? 'الإقرار' : k === 'creds' ? 'البوابات' : 'الشركات');
+      const byTax = {}; S.companies.forEach(c => byTax[normTax(c.taxNo)] = c);
+      let rows = [], skipped = [];
+      if (k === 'companies') {
+        rows = raw.map(r => mapRow(r, COMPANY_XL.map(f => [f.k, f.l]))).filter(r => String(r.name || '').trim()).map(r => {
+          const o = {}; COMPANY_XL.forEach(f => { if (r[f.k] === undefined) return; let v = r[f.k];
+            if (f.t === 'date') v = normDate(v); else if (f.o === YN) v = normYN(v); else if (['phone', 'phone2'].includes(f.k)) v = normPhone(v); else if (f.k === 'taxNo' && typeof v === 'number') v = String(v).padStart(9, '0'); else v = String(v).trim();
+            if (f.k === 'regime') v = /تسهيل|مبسط/.test(v) ? 'تسهيلات' : 'عام';
+            o[f.k] = v; });
+          return o;
+        });
+        // التحقق من رقم التسجيل: 9 أرقام وغير مكرر داخل الملف
+        const seen = {}; const good = [];
+        rows.forEach((o, i) => {
+          const d = normTax(o.taxNo);
+          if (d.length !== 9) { skipped.push(`صف ${i + 2} «${o.name}»: الرقم «${o.taxNo || 'فارغ'}» ليس 9 أرقام`); return; }
+          if (seen[d]) { skipped.push(`صف ${i + 2} «${o.name}»: الرقم ${fmtTax(d)} مكرر مع صف ${seen[d]}`); return; }
+          seen[d] = i + 2; o.taxNo = fmtTax(d);
+          const ex = byTax[d]; if (ex) o.id = ex.id; good.push(o);
+        });
+        rows = good;
+      } else {
+        const pairs = k === 'filings' ? FILING_XL : CRED_XL;
+        raw.map(r => mapRow(r, pairs)).forEach((r, i) => {
+          const c = byTax[normTax(r.taxNo)]; if (!c) { if (String(r.taxNo || '').trim()) skipped.push('صف ' + (i + 2) + ': لا توجد شركة برقم ' + r.taxNo); return; }
+          const o = { companyId: c.id }; pairs.forEach(([kk]) => { if (kk !== 'taxNo' && r[kk] !== undefined) o[kk] = ['dueDate', 'submittedDate'].includes(kk) ? normDate(r[kk]) : kk === 'period' ? normPeriod(r[kk]) : String(r[kk]).trim(); });
+          if (k === 'filings') { if (!o.type || !o.period) return; if (!o.status) o.status = 'لم يبدأ'; }
+          rows.push(o);
+        });
+      }
+      const nNew = rows.filter(r => !r.id).length;
+      $('#iprev', m).innerHTML = `<div class="banner" style="margin:0 0 10px">تم قراءة ${rows.length} صف${k === 'companies' ? ` — ${nNew} جديد و${rows.length - nNew} تحديث` : ''}${skipped.length ? `<br>⚠️ صفوف لن تُستورد (${skipped.length}): ${skipped.slice(0, 15).map(esc).join(' · ')}${skipped.length > 15 ? ' ...' : ''}` : ''}</div>
+        <div class="table-wrap" style="max-height:260px"><table class="tbl"><tbody>${rows.slice(0, 8).map(r => `<tr><td>${esc(k === 'companies' ? r.name : compName(r.companyId))}</td><td>${esc(k === 'companies' ? r.taxNo : k === 'filings' ? r.type + ' ' + r.period : r.portal + ' / ' + r.username)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="btns" style="margin-top:10px"><button class="btn gold" id="igo" ${rows.length ? '' : 'disabled'}>✅ استيراد ${rows.length} صف</button></div>`;
+      $('#igo', m).onclick = async () => {
+        try {
+          if (k === 'creds') { busy(true); try { for (const r of rows) { r.secret = await Vault.enc(Vault.key, r.secret || ''); r.extra = await Vault.enc(Vault.key, r.extra || ''); } } finally { busy(false); } }
+          const table = { companies: 'COMPANIES', filings: 'FILINGS', creds: 'CREDS' }[k]; let added = 0, updated = 0;
+          for (let i = 0; i < rows.length; i += 400) { const r = await api('bulkSave', { table, rows: rows.slice(i, i + 400) }); r.rows.forEach(x => upsertLocal(S[k], x)); added += r.added; updated += r.updated; }
+          m.remove(); toast(`تم الاستيراد: ${added} جديد، ${updated} تحديث`); route();
+          if (k === 'creds') confirmBox('تم حفظ كلمات السر مشفرة في المنصة.\nيُنصح الآن بحذف ملف Excel الأصلي الذي يحتوي على كلمات السر من الجهاز ومن البريد/الواتساب.', 'حسنًا');
+        } catch (e) { toast(errMsg(e), 1); }
+      };
+    } catch (e) { toast('تعذر قراءة الملف: ' + e.message, 1); }
+  });
+}
+
+/* ============================ الطباعة و PDF ============================ */
+function pdoc(title, inner) {
+  const s = S.settings || {};
+  return `<div class="pdoc"><div class="wm">${esc(officeName())}</div>
+    <div class="ph"><div class="emblem" style="width:52px;height:52px">م س</div><div style="flex:1"><h1>${esc(officeName())}</h1><div style="font-size:11.5px;color:#555">${esc(s.officeAddress || '')}${s.officePhone ? ' · ت: ' + esc(s.officePhone) : ''}</div></div>
+      <div style="text-align:left"><div style="font-weight:800;color:var(--navy);font-size:15px">${esc(title)}</div><div style="font-size:11px;color:#555">تاريخ الإصدار: ${fd(today())}</div></div></div>
+    ${inner}<div class="pf"><span>${esc(officeName())}</span><span>${fd(today())}</span></div></div>`;
+}
+function printHtml(html) {
+  $('#printArea').innerHTML = html;
+  setTimeout(() => { window.print(); }, 250);
+}
+window.addEventListener('afterprint', () => { $('#printArea').innerHTML = ''; });
+
+function clientReportDialog(id) {
+  const c = comp(id); const t = today();
+  const m = modal('📄 تقرير للممول — ' + esc(c.name), `<div class="form-grid">
+      ${fieldHtml({ k: 'from', l: 'الإقرارات من تاريخ', t: 'date' }, addDays(t, -365))}${fieldHtml({ k: 'to', l: 'إلى تاريخ', t: 'date' }, addDays(t, 60))}
+      <div class="field full"><div class="checks"><label><input type="checkbox" id="rc" checked> المطالبات المفتوحة</label><label><input type="checkbox" id="rr" checked> مواعيد التجديد</label><label><input type="checkbox" id="rb" checked> الرصيد الضريبي</label></div></div>
+      ${fieldHtml({ k: 'msg', l: 'رسالة / ملاحظات للممول (تظهر في التقرير)', t: 'textarea', full: 1 })}</div>
+      <p class="mute small">اضغط «طباعة / PDF» واختر «حفظ كـ PDF»، ثم أرسل الملف على جروب الشركة. لا يظهر في التقرير أي كلمات سر أو ملاحظات داخلية أو روابط.</p>`,
+    `<button class="btn gold" data-p>🖨 طباعة / PDF</button><button class="btn ok" data-w>💬 فتح الواتساب</button>`);
+  $('[data-w]', m).onclick = () => openWhatsApp(c);
+  $('[data-p]', m).onclick = () => {
+    const from = $('#f_from', m).value, to = $('#f_to', m).value;
+    const fl = S.filings.filter(f => f.companyId === id && (!from || (f.dueDate || '') >= from) && (!to || (f.dueDate || '') <= to)).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+    const cl = S.claims.filter(x => x.companyId === id && !['مسددة', 'ملغاة'].includes(x.status));
+    const msg = $('#f_msg', m).value.trim();
+    let inner = `<div class="box grid2"><div><b>الممول:</b> ${esc(c.name)}</div><div><b>رقم التسجيل الضريبي:</b> <span dir="ltr">${esc(c.taxNo || '—')}</span></div>
+      <div><b>المأمورية:</b> ${esc(c.taxOffice || '—')}</div><div><b>النظام الضريبي:</b> ${c.regime === 'تسهيلات' ? 'النظام المبسط (تسهيلات)' : 'النظام العام'}</div></div>
+      <h2>موقف الإقرارات الضريبية</h2><table><thead><tr><th>الإقرار</th><th>الفترة</th><th>آخر موعد</th><th>الحالة</th><th>تاريخ التقديم</th><th>رقم الأعمال</th><th>الضريبة</th><th>رقم الإقرار</th></tr></thead><tbody>
+      ${fl.map(f => `<tr><td>${esc(f.type)}</td><td>${esc(periodLabel(f.period))}</td><td>${fd(f.dueDate)}</td><td><b>${esc(f.status)}</b></td><td>${f.submittedDate ? fd(f.submittedDate) : '—'}</td><td>${f.revenue ? money(f.revenue) : '—'}</td><td>${f.taxDue ? money(f.taxDue) : '—'}</td><td>${esc(f.refNo || '—')}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center">لا توجد إقرارات في الفترة المحددة</td></tr>'}</tbody></table>`;
+    if ($('#rc', m).checked && cl.length) inner += `<h2>المطالبات المستحقة</h2><table><thead><tr><th>البيان</th><th>المبلغ</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th></tr></thead><tbody>${cl.map(x => `<tr><td>${esc(x.title)}</td><td>${money(x.amount)}</td><td>${money(x.paid || 0)}</td><td><b>${money(num(x.amount) - num(x.paid))}</b></td><td>${fd(x.dueDate)}</td></tr>`).join('')}</tbody></table>`;
+    if ($('#rr', m).checked) { const rows = DOC_FIELDS.filter(([k]) => c[k]); if (rows.length) inner += `<h2>مواعيد التجديد</h2><table><thead><tr><th>البيان</th><th>التاريخ</th><th>الموقف</th></tr></thead><tbody>${rows.map(([k, l]) => `<tr><td>${l}</td><td>${fd(c[k])}</td><td>${relDays(c[k]).replace('متأخر', 'منتهي منذ')}</td></tr>`).join('')}</tbody></table>`; }
+    if ($('#rb', m).checked && c.taxBalance !== '') inner += `<div class="box"><span class="tot">الرصيد المستحق لمصلحة الضرائب: ${money(c.taxBalance || 0)} ج.م</span>${c.balanceDate ? ` <span style="color:#555">(في ${fd(c.balanceDate)})</span>` : ''}</div>`;
+    if (msg) inner += `<h2>ملاحظات</h2><div class="box" style="white-space:pre-wrap">${esc(msg)}</div>`;
+    printHtml(pdoc('تقرير موقف ضريبي', inner));
+  };
+}
+function printClaim(id) {
+  const x = S.claims.find(c => c.id === id); const c = comp(x.companyId) || {};
+  const rem = num(x.amount) - num(x.paid);
+  const inner = `<div class="box grid2"><div><b>السادة:</b> ${esc(c.name)}</div><div><b>رقم التسجيل الضريبي:</b> <span dir="ltr">${esc(c.taxNo || '—')}</span></div></div>
+    <p>تحية طيبة وبعد،<br>نحيط سيادتكم علمًا بالمبالغ المستحقة التالية:</p>
+    <table><thead><tr><th>البيان</th><th>نوع الضريبة</th><th>الفترة</th><th>المبلغ</th><th>المسدد</th><th>المتبقي</th><th>تاريخ الاستحقاق</th></tr></thead>
+    <tbody><tr><td>${esc(x.title)}</td><td>${esc(x.taxType || '—')}</td><td>${esc(periodLabel(x.period) || '—')}</td><td>${money(x.amount)}</td><td>${money(x.paid || 0)}</td><td><b>${money(rem)}</b></td><td>${fd(x.dueDate)}</td></tr></tbody></table>
+    <div class="box"><span class="tot">المطلوب سداده: ${money(rem)} ج.م</span></div>
+    ${x.notes ? `<div class="box" style="white-space:pre-wrap">${esc(x.notes)}</div>` : ''}
+    <p>نرجو التكرم بالسداد قبل تاريخ الاستحقاق تجنبًا لأي غرامات أو مقابل تأخير.<br>وتفضلوا بقبول فائق الاحترام،</p><p style="margin-top:30px"><b>${esc(officeName())}</b></p>`;
+  printHtml(pdoc('مطالبة', inner));
+}
+function printFilingsList() {
+  const list = (window._fl || []).slice(0, 400);
+  const inner = `<table><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>الإقرار</th><th>الفترة</th><th>آخر موعد</th><th>الحالة</th><th>المسؤول</th></tr></thead><tbody>
+    ${list.map(f => { const c = comp(f.companyId) || {}; return `<tr><td>${esc(c.name)}</td><td>${esc(c.taxNo || '')}</td><td>${esc(f.type)}</td><td>${esc(periodLabel(f.period))}</td><td>${fd(f.dueDate)}</td><td>${esc(f.status)}${isOverdue(f) ? ' ⚠️' : ''}</td><td>${esc(c.assignedTo || '')}</td></tr>`; }).join('')}</tbody></table>`;
+  printHtml(pdoc('قائمة الإقرارات', inner));
+}
+
+/* ============================ بوابة الممول ============================ */
+const Portal = {
+  token: null, data: null,
+  async start() {
+    document.title = 'بوابة الممول — متابعة الإقرارات';
+    if (DEMO && !Mock.db) await Mock.init();
+    this.token = ssGet('tp_ctoken');
+    if (this.token) { try { await this.load(); return; } catch (e) { this.token = null; ssSet('tp_ctoken', null); } }
+    this.login();
+  },
+  login() {
+    $('#root').innerHTML = `<div class="login-wrap"><div class="login-card"><div class="brand"><div class="emblem">م س</div><div><h1>بوابة الممول</h1><small>متابعة الإقرارات الضريبية وتحميلها</small></div></div>
+      ${DEMO ? '<div class="demo-note">وضع التجربة: رقم التسجيل <b>100200300</b> · الرقم السري <b>NILE2026</b></div>' : ''}
+      <div class="field" style="margin-bottom:10px"><label>رقم التسجيل الضريبي</label><input class="inp" id="pt" inputmode="numeric" dir="ltr" placeholder="000-000-000"></div>
+      <div class="field" style="margin-bottom:14px"><label>الرقم السري</label><input class="inp" id="pc" type="password" dir="ltr" autocomplete="current-password"></div>
+      <button class="btn gold" style="width:100%;justify-content:center;padding:11px" id="pgo">دخول</button>
+      <p class="mute small" style="text-align:center;margin:14px 0 0">الرقم السري يصلك من المكتب. 🔒 الاتصال مشفر.</p></div></div>`;
+    const go = async () => {
+      try { const r = await api('clientLogin', { taxNo: $('#pt').value, code: $('#pc').value, token: '' }); this.token = r.token; ssSet('tp_ctoken', r.token); await this.load(); }
+      catch (e) { toast(errMsg(e), 1); }
+    };
+    $('#pgo').onclick = go; $('#pc').onkeydown = e => { if (e.key === 'Enter') go(); };
+  },
+  async load() { this.data = await api('clientData', { token: this.token }); S.settings.officeName = this.data.office.name; this.render(); },
+  logout() { this.token = null; ssSet('tp_ctoken', null); this.login(); },
+  render() {
+    const d = this.data, c = d.company, t = today();
+    const fl = d.filings.slice().sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || ''));
+    const pending = fl.filter(f => !DONE.includes(f.status));
+    const done = fl.filter(f => DONE.includes(f.status));
+    const claims = d.claims.filter(x => !['مسددة', 'ملغاة'].includes(x.status));
+    const renew = DOC_FIELDS.filter(([k]) => c[k]).map(([k, l, ic]) => ({ l, ic, d: c[k] }));
+    const wa = waNumber(d.office.whatsapp);
+    const frow = f => `<div class="list-item" style="cursor:default"><span class="chip ${STATUS_CLS[f.status] || ''}">${esc(f.status)}</span><div class="t"><b>${esc(f.type)} — ${esc(periodLabel(f.period))}</b>
+      <span class="mute small">${DONE.includes(f.status) ? 'تم التقديم ' + fd(f.submittedDate) + (f.refNo ? ' · رقم ' + esc(f.refNo) : '') : 'آخر موعد ' + fd(f.dueDate)}</span></div>
+      ${f.fileId ? `<button class="btn gold sm" onclick="downloadFile('${f.fileId}',1)">⬇️ PDF</button>` : ''}</div>`;
+    $('#root').innerHTML = `<div class="portal-top"><div class="in"><div class="emblem">م س</div><div style="flex:1"><div style="font-size:12.5px;color:#c7d3ea">${esc(d.office.name)}</div><div style="font-size:19px;font-weight:800">${esc(c.name)}</div><div class="small" style="color:#c7d3ea" dir="ltr">${esc(c.taxNo)}</div></div>
+      <button class="icon-btn" style="color:var(--navy)" onclick="Portal.changeCode()" title="تغيير الرقم السري">🔑</button><button class="icon-btn" style="color:var(--navy)" onclick="Portal.logout()">خروج</button></div></div>
+      <div class="portal-body">
+      <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi" style="--c:var(--warn)"><div class="v">${pending.length}</div><div class="l">إقرارات قيد العمل</div></div>
+        <div class="kpi" style="--c:var(--ok)"><div class="v">${done.length}</div><div class="l">إقرارات تم تقديمها</div></div>
+        <div class="kpi" style="--c:var(--bad)"><div class="v">${money(claims.reduce((s, x) => s + num(x.amount) - num(x.paid), 0))}</div><div class="l">مطلوب سداده (ج.م)</div></div></div>
+      ${pending.length ? `<div class="card"><h3>⏳ إقرارات قيد العمل</h3>${pending.map(frow).join('')}</div>` : ''}
+      <div class="card"><h3>✅ الإقرارات المقدمة</h3>${done.map(frow).join('') || '<div class="empty">لا توجد إقرارات مقدمة بعد</div>'}</div>
+      ${claims.length ? `<div class="card"><h3>💰 مطالبات مستحقة</h3>${claims.map(x => `<div class="list-item" style="cursor:default"><span class="chip ${sevOf(x.dueDate)}">${fd(x.dueDate)}</span><div class="t"><b>${esc(x.title)}</b><span class="mute small">${esc(x.notes || '')}</span></div><b class="num">${money(num(x.amount) - num(x.paid))}</b></div>`).join('')}</div>` : ''}
+      ${renew.length || d.events.length ? `<div class="card"><h3>📅 مواعيد مهمة</h3>${renew.map(r => `<div class="list-item" style="cursor:default"><span class="chip ${sevOf(r.d, 30)}">${fd(r.d)}</span><div class="t"><b>${r.ic} ${r.l}</b><span class="mute small">${relDays(r.d).replace('متأخر', 'منتهي منذ')}</span></div></div>`).join('')}
+        ${d.events.map(e => `<div class="list-item" style="cursor:default"><span class="chip ${sevOf(e.date, 3)}">${fd(e.date)}</span><div class="t"><b>📌 ${esc(e.title)}</b></div></div>`).join('')}</div>` : ''}
+      ${d.docs.length ? `<div class="card"><h3>📎 مستندات</h3>${d.docs.map(x => `<div class="list-item" onclick="downloadFile('${x.fileId}',1)"><span class="chip ok">ملف</span><div class="t"><b>${esc(x.title)}</b><span class="mute small">${fd(x.uploadedAt)}</span></div><span>⬇️</span></div>`).join('')}</div>` : ''}
+      ${c.taxBalance !== '' && c.taxBalance !== undefined ? `<div class="card"><h3>💳 الرصيد لدى مصلحة الضرائب</h3><b style="font-size:20px">${money(c.taxBalance || 0)} ج.م</b> <span class="mute small">${c.balanceDate ? 'في ' + fd(c.balanceDate) : ''}</span></div>` : ''}
+      <div class="btns" style="justify-content:center">${wa ? `<a class="btn ok" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل مع المكتب</a>` : ''}${d.office.phone ? `<a class="btn ghost" href="tel:${esc(d.office.phone)}">📞 ${esc(d.office.phone)}</a>` : ''}</div>
+      <p class="mute small" style="text-align:center">${esc(d.office.address || '')}</p></div>`;
+  },
+  changeCode() {
+    openForm({
+      title: '🔑 تغيير الرقم السري', wide: false, saveText: 'تغيير',
+      fields: [{ k: 'old', l: 'الرقم السري الحالي', t: 'password', req: 1, full: 1 }, { k: 'n1', l: 'الرقم السري الجديد (6 أحرف على الأقل)', t: 'password', req: 1, full: 1 }, { k: 'n2', l: 'تأكيد الرقم الجديد', t: 'password', req: 1, full: 1 }],
+      onSave: async v => { if (v.n1 !== v.n2) { toast('التأكيد غير مطابق', 1); return false; } await api('clientChangeCode', { token: this.token, oldCode: v.old, newCode: v.n1 }); toast('تم تغيير الرقم السري'); }
+    });
+  }
+};
+
+/* ============================ التشغيل ============================ */
+async function init() {
+  if (!window.crypto || !crypto.subtle) { $('#root').innerHTML = '<div class="empty">يجب فتح المنصة عبر رابط آمن (https).</div>'; return; }
+  if (new URLSearchParams(location.search).has('portal')) return Portal.start();
+  if (DEMO) await Mock.init();
+  S.token = DEMO ? null : ssGet('tp_token');
+  if (S.token) return startApp();
+  showLogin();
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
