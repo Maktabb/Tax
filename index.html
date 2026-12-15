@@ -1060,7 +1060,7 @@ function tabCreds(c) {
   const canSee = can('viewSecrets');
   $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${canSee && can('edit') ? `<button class="btn gold" onclick="editCred(null,'${c.id}')">＋ إضافة بوابة / حساب</button>` : ''}
     ${!canSee ? '<span class="chip warn">ليست لديك صلاحية رؤية كلمات السر</span>' : `<span class="mute small">🔐 كلمات السر مشفرة بمفتاح الخزنة، وكل عرض أو نسخ يُسجَّل باسمك.</span>`}</div>
-  <div class="grid g2">${list.map(x => `<div class="cred"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🔑 ${esc(x.portal)}${x.system ? ` <span class="chip">${esc(x.system)}</span>` : ''}</b>${canSee ? `<button class="btn gold sm" onclick="loginToSystem('${x.id}')">🚀 دخول للمنظومة</button>` : ''}
+  <div class="grid g2">${list.map(x => `<div class="cred"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🔑 ${esc(x.portal)}${x.system === 'قديمة' ? ' <span class="chip warn">منظومة قديمة</span>' : ''}</b>${canSee ? `<button class="btn gold sm" onclick="loginToSystem('${x.id}')">🚀 دخول للمنظومة</button>` : ''}
       ${canSee && can('edit') ? `<button class="btn ghost sm" onclick="editCred('${x.id}')">✏️</button>` : ''}${can('delete') ? `<button class="btn danger sm" onclick="delCred('${x.id}')">🗑</button>` : ''}</div>
     ${x.url ? `<div class="row"><span class="lab">الرابط</span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(x.url)}</a></div>` : ''}
     <div class="row"><span class="lab">اسم المستخدم</span><code>${esc(x.username || '—')}</code>${x.username ? `<button class="btn ghost sm" onclick="copyText(${esc(JSON.stringify(x.username))})">نسخ</button>` : ''}</div>
@@ -1082,12 +1082,12 @@ async function revealCred(id, field, copy) {
 }
 async function editCred(id, companyId) {
   if (!(await Vault.ensure())) return;
-  const x = id ? S.creds.find(c => c.id === id) : { companyId, portal: PORTALS[0] };
+  const x = id ? S.creds.find(c => c.id === id) : { companyId, portal: PORTALS[0], system: 'جديدة' };
   const vals = Object.assign({}, x);
   try { vals.secret = await Vault.dec(Vault.key, x.secret); vals.extra = await Vault.dec(Vault.key, x.extra); } catch (e) { vals.secret = ''; vals.extra = ''; }
   openForm({
     title: id ? '✏️ تعديل بيانات الدخول' : '＋ بوابة / حساب جديد — ' + esc(compName(x.companyId)), values: vals,
-    fields: [{ k: 'portal', l: 'البوابة / المنظومة', t: 'select', o: PORTALS, req: 1 }, { k: 'system', l: 'المنظومة', t: 'select', o: [''].concat(SYSTEMS) }, { k: 'url', l: 'رابط صفحة الدخول (اختياري)', full: 1, hint: 'لو فاضي يُستخدم الرابط الافتراضي للمنظومة من الإعدادات' },
+    fields: [{ k: 'portal', l: 'البوابة / المنظومة', t: 'select', o: PORTALS, req: 1 }, { k: 'system', l: 'المنظومة (الأصل: جديدة)', t: 'select', o: SYSTEMS }, { k: 'url', l: 'رابط صفحة الدخول (اختياري)', full: 1, hint: 'لو فاضي يُستخدم الرابط الافتراضي للمنظومة من الإعدادات' },
       { k: 'username', l: 'اسم المستخدم' }, { k: 'secret', l: 'كلمة السر', t: 'password' }, { k: 'extra', l: 'الأكسس / رمز إضافي / PIN', t: 'password' },
       { k: 'notes', l: 'ملاحظات', t: 'textarea', full: 1 }],
     onSave: async v => {
@@ -1478,9 +1478,10 @@ function viewSettings() {
     ${fieldHtml({ k: 'officePhone', l: 'تليفون المكتب' }, s.officePhone)}${fieldHtml({ k: 'officeWhatsapp', l: 'واتساب المكتب (للممولين)' }, s.officeWhatsapp)}
     ${fieldHtml({ k: 'portalUrl', l: 'رابط بوابة الممول (اختياري)', full: 1, hint: 'لو تركته فارغًا: رابط هذه الصفحة + ?portal' }, s.portalUrl)}</div></div>
   <div class="card"><h3>🚀 روابط الدخول للمنظومة</h3><div class="form-grid">
-    ${fieldHtml({ k: 'urlNew', l: 'رابط صفحة الدخول — المنظومة الجديدة', full: 1, ph: 'https://...' }, s.urlNew)}
-    ${fieldHtml({ k: 'urlOld', l: 'رابط صفحة الدخول — المنظومة القديمة', full: 1, ph: 'https://...' }, s.urlOld)}</div>
-    <p class="mute small">تُستخدم لو لم تُسجَّل رابط خاص في بيانات دخول الشركة. الدخول التلقائي يحتاج تثبيت إضافة المتصفح (ملف extension في المستودع).</p></div>
+    ${fieldHtml({ k: 'urlNew', l: 'رابط دخول منظومة الضرائب الجديدة (الافتراضي)', full: 1, ph: 'https://...' }, s.urlNew)}
+    ${fieldHtml({ k: 'urlOld', l: 'رابط دخول منظومة الضرائب القديمة', full: 1, ph: 'https://...' }, s.urlOld)}
+    ${fieldHtml({ k: 'urlEinv', l: 'رابط دخول بوابة الفاتورة الإلكترونية', full: 1, ph: 'https://...' }, s.urlEinv)}</div>
+    <p class="mute small">الأصل «جديدة»؛ تعلّم «قديمة» بس على الحساب اللي بيدخل المنظومة القديمة. تُستخدم هذه الروابط لو لم يُسجَّل رابط خاص في بيانات دخول الشركة. الدخول التلقائي يحتاج تثبيت إضافة المتصفح (ملف extension في المستودع).</p></div>
   <div class="card"><h3>🔔 التنبيهات والتقويم</h3><div class="form-grid">
     ${fieldHtml({ k: 'notifyEmails', l: 'إيميلات ملخص المواعيد اليومي (افصل بفاصلة)', full: 1 }, s.notifyEmails)}
     ${fieldHtml({ k: 'calendarName', l: 'اسم تقويم Google' }, s.calendarName)}
@@ -1498,7 +1499,7 @@ function viewSettings() {
     <button class="btn danger" onclick="changeVault()">تغيير مفتاح الخزنة</button></div>`;
 }
 async function saveSettings() {
-  const o = {}; ['officeName', 'officeAddress', 'officePhone', 'officeWhatsapp', 'portalUrl', 'urlNew', 'urlOld', 'notifyEmails', 'calendarName', 'reminderDays', 'docAlertDays'].forEach(k => o[k] = $('#f_' + k).value.trim());
+  const o = {}; ['officeName', 'officeAddress', 'officePhone', 'officeWhatsapp', 'portalUrl', 'urlNew', 'urlOld', 'urlEinv', 'notifyEmails', 'calendarName', 'reminderDays', 'docAlertDays'].forEach(k => o[k] = $('#f_' + k).value.trim());
   const R = JSON.parse(JSON.stringify(rules())); $$('[data-r]').forEach(el => { const [a, b] = el.dataset.r.split('.'); R[a][b] = Number(el.value) || 0; });
   o.rules = JSON.stringify(R);
   try { const r = await api('saveSettings', { settings: o }); S.settings = r.settings; toast('تم حفظ الإعدادات'); } catch (e) { toast(errMsg(e), 1); }
@@ -1715,7 +1716,7 @@ function dataImport() {
       const XL = await xlsx(); const wb = XL.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
       const plan = buildPlan(wb); const st = plan.stats; const tot = ['co', 'fi', 'cl', 'ev', 'cr'].reduce((s, k) => s + st[k].n + st[k].u, 0);
       const line = (k, l) => `<tr><td>${l}</td><td class="num">${st[k].n}</td><td class="num">${st[k].u}</td></tr>`;
-      $('#iprev', m).innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشيت</th><th>جديد</th><th>تحديث</th></tr></thead><tbody>${line('co', 'الشركات (المفتاح: رقم التسجيل الضريبي)')}${st.fi.n + st.fi.u ? line('fi', 'الإقرارات') : ''}${st.cl.n + st.cl.u ? line('cl', 'المطالبات') : ''}${st.ev.n + st.ev.u ? line('ev', 'المواعيد') : ''}${st.cr.n ? '<tr><td>بيانات الدخول</td><td class="mute small" colspan="2">${st.cr.n} صف — يُضاف الجديد ويُحدَّث الموجود تلقائيًا</td></tr>' : ''}</tbody></table></div>
+      $('#iprev', m).innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشيت</th><th>جديد</th><th>تحديث</th></tr></thead><tbody>${line('co', 'الشركات (المفتاح: رقم التسجيل الضريبي)')}${st.fi.n + st.fi.u ? line('fi', 'الإقرارات') : ''}${st.cl.n + st.cl.u ? line('cl', 'المطالبات') : ''}${st.ev.n + st.ev.u ? line('ev', 'المواعيد') : ''}${st.cr.n ? `<tr><td>بيانات الدخول</td><td class="mute small" colspan="2">${st.cr.n} صف — يُضاف الجديد ويُحدَّث الموجود تلقائيًا</td></tr>` : ''}</tbody></table></div>
         ${plan.skipped.length ? `<div class="banner" style="margin:10px 0 0">⚠️ صفوف لن تُستورد (${plan.skipped.length}):<br>${plan.skipped.slice(0, 15).map(esc).join('<br>')}${plan.skipped.length > 15 ? '<br>…' : ''}</div>` : ''}
         <div class="btns" style="margin-top:10px"><button class="btn gold" id="igo" ${tot ? '' : 'disabled'}>✅ تنفيذ الاستيراد والتحديث</button></div>`;
       $('#igo', m).onclick = async () => {
@@ -1880,8 +1881,10 @@ const extPing = () => window.postMessage({ src: 'tp-page', type: 'PING' }, locat
 setTimeout(extPing, 400); setTimeout(extPing, 1500);
 
 function credUrl(x) {
-  const u = (x.url || '').trim() || (x.system === 'قديمة' ? S.settings.urlOld : S.settings.urlNew) || S.settings.urlNew || S.settings.urlOld || '';
-  return String(u).trim();
+  const own = (x.url || '').trim(); if (own) return own;
+  const s = S.settings;
+  if (x.portal === PORTALS[1] && s.urlEinv) return String(s.urlEinv).trim();
+  return String((x.system === 'قديمة' ? s.urlOld : s.urlNew) || s.urlNew || s.urlOld || '').trim();
 }
 async function loginToSystem(credId, companyId) {
   if (!can('viewSecrets')) return toast('ليست لديك صلاحية', 1);
@@ -1891,7 +1894,7 @@ async function loginToSystem(credId, companyId) {
     if (!list.length) return toast('لا توجد بيانات دخول لهذه الشركة — أضفها من تبويب «البوابات»', 1);
     if (list.length === 1) x = list[0];
     else {
-      const m = modal('🚀 اختر الحساب — ' + esc(compName(companyId)), list.map(c => `<div class="list-item" data-id="${c.id}"><span class="chip">${esc(c.system || '—')}</span><div class="t"><b>${esc(c.portal)}</b><span class="mute small" dir="ltr">${esc(c.username || '')}</span></div><span>🚀</span></div>`).join(''));
+      const m = modal('🚀 اختر الحساب — ' + esc(compName(companyId)), list.map(c => `<div class="list-item" data-id="${c.id}">${c.system === 'قديمة' ? '<span class="chip warn">قديمة</span>' : ''}<div class="t"><b>${esc(c.portal)}</b><span class="mute small" dir="ltr">${esc(c.username || '')}</span></div><span>🚀</span></div>`).join(''));
       $$('[data-id]', m).forEach(el => el.onclick = () => { m.remove(); loginToSystem(el.dataset.id); });
       return;
     }

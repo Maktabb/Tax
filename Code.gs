@@ -743,7 +743,7 @@ function actClientChangeCode(req) {
 /* ============================ إعدادات وسجل ============================ */
 
 const SETTINGS_EDITABLE = ['officeName', 'officePhone', 'officeWhatsapp', 'officeAddress', 'notifyEmails', 'calendarName',
-  'reminderDays', 'rules', 'portalUrl', 'docAlertDays', 'urlOld', 'urlNew'];
+  'reminderDays', 'rules', 'portalUrl', 'docAlertDays', 'urlOld', 'urlNew', 'urlEinv'];
 
 function actSaveSettings(req, user) {
   need(user, 'admin');
