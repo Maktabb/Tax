@@ -351,8 +351,25 @@ async function copyText(t) {
 }
 
 /* ============================ الخزنة (التشفير) ============================ */
+// حفظ مفتاح الخزنة على الجهاز: يُخزَّن كمفتاح تشفير غير قابل للاستخراج (CryptoKey) في IndexedDB — لا يُخزَّن نص المفتاح نفسه
+const DevKey = {
+  db() { return new Promise((res, rej) => { const r = indexedDB.open('tp-vault', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async op(mode, fn) { try { const db = await this.db(); return await new Promise(res => { const t = db.transaction('k', mode); const q = fn(t.objectStore('k')); t.oncomplete = () => res(q && q.result); t.onerror = () => res(null); }); } catch (e) { return null; } },
+  get() { return this.op('readonly', s => s.get('main')); },
+  set(v) { return this.op('readwrite', s => s.put(v, 'main')); },
+  clear() { return this.op('readwrite', s => s.delete('main')); }
+};
+const canLogin = () => can('viewSecrets') || can('autoLogin');
 const Vault = {
-  key: null, timer: null,
+  key: null, timer: null, dev: false,
+  async fromDevice() {
+    const v = await DevKey.get(); if (!v || !v.key || !S.settings.vaultCheck) return false;
+    if (v.check !== S.settings.vaultCheck) { await DevKey.clear(); return false; }
+    try { if ((await this.dec(v.key, S.settings.vaultCheck)) !== 'VAULT-OK') throw 0; } catch (e) { await DevKey.clear(); return false; }
+    this.key = v.key; this.dev = true; this.touch(); updateLock(); return true;
+  },
+  async remember() { if (!this.key) return; await DevKey.set({ key: this.key, check: S.settings.vaultCheck, at: new Date().toISOString() }); this.dev = true; },
+  async forget() { await DevKey.clear(); this.dev = false; this.lock(); toast('تم نسيان الجهاز — هيطلب المفتاح تاني'); },
   async derive(pass, saltB64) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(saltB64), iterations: 310000, hash: 'SHA-256' }, base,
@@ -381,20 +398,22 @@ const Vault = {
   },
   async unlock(pass) { const k = await this.test(pass); if (!k) return false; this.key = k; this.touch(); updateLock(); return true; },
   lock() { this.key = null; clearTimeout(this.timer); updateLock(); },
-  touch() { clearTimeout(this.timer); if (this.key) this.timer = setTimeout(() => { this.lock(); toast('تم قفل الخزنة تلقائيًا بعد 15 دقيقة'); }, 15 * 60 * 1000); },
-  async ensure() { if (this.key) { this.touch(); return true; } return unlockDialog(); }
+  touch() { clearTimeout(this.timer); if (this.key && !this.dev) this.timer = setTimeout(() => { this.lock(); toast('تم قفل الخزنة تلقائيًا بعد 15 دقيقة'); }, 15 * 60 * 1000); },
+  async ensure() { if (this.key) { this.touch(); return true; } if (await this.fromDevice()) return true; return unlockDialog(); }
 };
 function unlockDialog() {
   return new Promise(res => {
     const m = modal('🔐 فتح خزنة كلمات السر',
       `<p class="mute small" style="margin-top:0">أدخل «مفتاح الخزنة» لعرض أو حفظ كلمات سر الممولين. المفتاح لا يُرسل للسيرفر ولا يُحفظ على الجهاز، وتُقفل الخزنة تلقائيًا بعد 15 دقيقة.</p>
        <div class="field"><label>مفتاح الخزنة</label><input type="password" class="inp" id="vk" autocomplete="off"></div>
+       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="vkRem" checked> تذكّر الجهاز ده — مش هيطلب المفتاح تاني عليه (كمبيوتر أو موبايل)</label>
+       <p class="mute small" style="margin:4px 0 0">ماتعلّمهاش على جهاز مش بتاع المكتب. تقدر تنسى الجهاز في أي وقت من زر «الخزنة» فوق.</p>
        ${DEMO ? '<div class="demo-note">وضع التجربة: المفتاح هو <b>demo1234</b></div>' : ''}`,
       `<button class="btn gold" id="vkOk">فتح</button><button class="btn ghost" data-close2>إلغاء</button>`, { onClose: () => res(false) });
     const go = async () => {
       const b = $('#vkOk', m); b.disabled = true; b.textContent = 'جارٍ التحقق...';
       const ok = await Vault.unlock($('#vk', m).value);
-      if (ok) { m.remove(); toast('تم فتح الخزنة'); res(true); }
+      if (ok) { if ($('#vkRem', m).checked) { await Vault.remember(); toast('تم فتح الخزنة وحفظ الجهاز'); } else toast('تم فتح الخزنة'); m.remove(); res(true); }
       else { b.disabled = false; b.textContent = 'فتح'; toast('مفتاح الخزنة غير صحيح', 1); }
     };
     $('#vkOk', m).onclick = go; $('#vk', m).onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -402,7 +421,15 @@ function unlockDialog() {
     setTimeout(() => $('#vk', m).focus(), 50);
   });
 }
-function updateLock() { const b = $('#lockBtn'); if (!b) return; b.classList.toggle('unlocked', !!Vault.key); b.innerHTML = Vault.key ? '🔓<span class="hide-m"> الخزنة مفتوحة</span>' : '🔒<span class="hide-m"> الخزنة</span>'; }
+function updateLock() { const b = $('#lockBtn'); if (!b) return; b.classList.toggle('unlocked', !!Vault.key); b.innerHTML = Vault.key ? (Vault.dev ? '🔓<span class="hide-m"> جهاز موثوق</span>' : '🔓<span class="hide-m"> الخزنة مفتوحة</span>') : '🔒<span class="hide-m"> الخزنة</span>'; }
+async function vaultMenu() {
+  if (!Vault.key) return Vault.ensure();
+  if (!Vault.dev) return Vault.lock();
+  const m = modal('🔐 الخزنة على الجهاز ده', '<p style="margin-top:0">الجهاز ده محفوظ، فالدخول للمنظومة بيتم على طول من غير مفتاح.</p><p class="mute small">لو الجهاز هيتسلّم لحد تاني أو اتسرق، دوس «نسيان الجهاز».</p>',
+    '<button class="btn danger" data-f>نسيان الجهاز ده</button><button class="btn ghost" data-x>إغلاق</button>');
+  $('[data-f]', m).onclick = async () => { m.remove(); await Vault.forget(); };
+  $('[data-x]', m).onclick = () => m.remove();
+}
 ['click', 'keydown'].forEach(ev => document.addEventListener(ev, () => Vault.key && Vault.touch(), { passive: true }));
 
 /* ============================ الاتصال بالسيرفر ============================ */
@@ -618,7 +645,7 @@ const Mock = {
       USERS: [
         { id: 'u1', name: 'المدير', username: 'admin', pw: 'admin1234', role: 'admin', perms: {}, active: 'نعم', lastLogin: '' },
         { id: 'u2', name: 'أ. محمد مصطفى', username: 'mostafa', pw: 'mostafa123', role: 'staff', perms: { edit: true, viewSecrets: true, claims: true }, active: 'نعم', lastLogin: '' },
-        { id: 'u3', name: 'أ. أسامة', username: 'osama', pw: 'osama1234', role: 'staff', perms: { edit: true }, active: 'نعم', lastLogin: '' }
+        { id: 'u3', name: 'أ. أسامة', username: 'osama', pw: 'osama1234', role: 'staff', perms: { edit: true, autoLogin: true }, active: 'نعم', lastLogin: '' }
       ],
       COMPANIES: C, FILINGS: F, CREDS: CR,
       CLAIMS: [
@@ -636,7 +663,7 @@ const Mock = {
     };
     this.files.demoPdf = { name: 'نموذج.pdf', mime: 'application/pdf', data: btoa('%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj 4 0 obj<</Length 44>>stream\nBT /F1 18 Tf 30 60 Td (Demo PDF file) Tj ET\nendstream endobj 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF') };
   },
-  pub(u) { const p = Object.assign({}, u.perms); if (u.role === 'admin') ['viewSecrets', 'edit', 'delete', 'claims', 'fees', 'export', 'admin'].forEach(k => p[k] = true); return { id: u.id, name: u.name, username: u.username, role: u.role, perms: p, active: u.active, lastLogin: u.lastLogin }; },
+  pub(u) { const p = Object.assign({}, u.perms); if (u.role === 'admin') ['viewSecrets', 'autoLogin', 'edit', 'delete', 'claims', 'fees', 'export', 'admin'].forEach(k => p[k] = true); return { id: u.id, name: u.name, username: u.username, role: u.role, perms: p, active: u.active, lastLogin: u.lastLogin }; },
   strip(c) { const o = Object.assign({}, c); o.hasPortalCode = c.portalCodeHash ? 'نعم' : 'لا'; delete o.portalCodeHash; return o; },
   log(u, a, e, id, d) { this.db.LOG.unshift({ at: today() + 'T' + new Date().toTimeString().slice(0, 8), user: u ? u.name : 'النظام', action: a, entity: e, entityId: id, details: d }); },
   async handle(p) {
@@ -662,7 +689,7 @@ const Mock = {
       case 'logout': delete this.sessions[p.token]; return {};
       case 'bootstrap': return {
         me, companies: D.COMPANIES.map(c => { const o = this.strip(c); if (!me.perms.fees) FEE_KEYS.forEach(k => delete o[k]); return o; }), filings: D.FILINGS, claims: D.CLAIMS.filter(x => me.perms.fees || x.taxType !== 'أتعاب'), events: D.EVENTS, docs: D.DOCS, history: D.HISTORY,
-        creds: D.CREDS.map(c => me.perms.viewSecrets ? c : Object.assign({}, c, { secret: c.secret ? '•' : '', extra: c.extra ? '•' : '' })),
+        creds: D.CREDS.map(c => (me.perms.viewSecrets || me.perms.autoLogin) ? c : Object.assign({}, c, { secret: c.secret ? '•' : '', extra: c.extra ? '•' : '' })),
         users: D.USERS.map(x => this.pub(x)), settings: D.SETTINGS
       };
       case 'save': case 'bulkSave': {
@@ -852,6 +879,7 @@ async function startApp() {
   renderShell();
   if (!location.hash || location.hash === '#') location.hash = '#/dashboard'; else route();
   setTimeout(autoGenerateFilings, 1200);
+  if (canLogin()) Vault.fromDevice();
 }
 async function logout(expired) {
   if (!expired) { try { await api('logout', {}, { silent: true }); } catch (e) { } }
@@ -874,7 +902,7 @@ function renderShell() {
     <div class="side-foot">👤 ${esc(S.me.name)}<br><a href="javascript:void 0" onclick="myAccount()" style="color:var(--gold2)">حسابي</a> · <a href="javascript:void 0" onclick="logout()" style="color:#fda29b">خروج</a></div></aside>
     <div class="main"><div class="topbar"><button class="icon-btn show-m" onclick="toggleSide()">☰</button><h2 id="pageTitle"></h2>
       <button class="icon-btn" onclick="globalSearch()" title="بحث">🔎<span class="hide-m"> بحث</span></button>
-      <button class="icon-btn" id="lockBtn" onclick="Vault.key?Vault.lock():Vault.ensure()"></button>
+      <button class="icon-btn" id="lockBtn" onclick="vaultMenu()"></button>
       <button class="icon-btn" onclick="refresh()" title="تحديث">⟳</button></div>
       <div class="content" id="view"></div></div></div>
   <nav class="bottom-nav">${[['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات'], ['filings', '🧾', 'الإقرارات'], ['calendar', '📅', 'التقويم'], ['claims', '💰', 'المطالبات']].map(n => `<a href="#/${n[0]}" data-nav="${n[0]}"><span class="ic">${n[1]}</span>${n[2]}</a>`).join('')}</nav>`;
@@ -995,7 +1023,7 @@ function renewChips(c) {
   const r = renewList(c); if (!r.length) return '<span class="mute">لا يوجد</span>';
   return r.map(x => `<span class="chip ${x.n < 0 ? 'bad' : 'warn'}" title="${esc(x.l)} — ${esc(relDays(c[x.k]))}">${x.ic} ${x.n < 0 ? 'منتهي' : 'قريب'}</span>`).join(' ');
 }
-function loginLink(c) { return can('viewSecrets') ? `<a class="small" style="cursor:pointer;color:var(--gold);font-weight:700" onclick="event.stopPropagation();loginToSystem(null,'${c.id}')">🚀 دخول</a>` : ''; }
+function loginLink(c) { return canLogin() ? `<a class="small" style="cursor:pointer;color:var(--gold);font-weight:700" onclick="event.stopPropagation();loginToSystem(null,'${c.id}')">🚀 دخول</a>` : ''; }
 function coTags(c) {
   const t = [];
   if (coSys(c) === 'قديمة') t.push(c.accountantCode ? `<span class="chip" title="كود المحاسب">🔢 ${esc(c.accountantCode)}</span>` : '<span class="chip warn">⚠ بدون كود محاسب</span>');
@@ -1140,7 +1168,7 @@ function tabCreds(c) {
   const canSee = can('viewSecrets');
   $('#ctab').innerHTML = `<div class="btns" style="margin-bottom:12px">${canSee && can('edit') ? `<button class="btn gold" onclick="editCred(null,'${c.id}')">＋ إضافة بوابة / حساب</button>` : ''}
     ${!canSee ? '<span class="chip warn">ليست لديك صلاحية رؤية كلمات السر</span>' : `<span class="mute small">🔐 كلمات السر مشفرة بمفتاح الخزنة، وكل عرض أو نسخ يُسجَّل باسمك.</span>`}</div>
-  <div class="grid g2">${list.map(x => `<div class="cred"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🔑 ${esc(x.portal)}${x.system === 'قديمة' ? ' <span class="chip warn">منظومة قديمة</span>' : ''}</b>${canSee ? `<button class="btn gold sm" onclick="loginToSystem('${x.id}')">🚀 دخول للمنظومة</button>` : ''}
+  <div class="grid g2">${list.map(x => `<div class="cred"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🔑 ${esc(x.portal)}${x.system === 'قديمة' ? ' <span class="chip warn">منظومة قديمة</span>' : ''}</b>${canLogin() ? `<button class="btn gold sm" onclick="loginToSystem('${x.id}')">🚀 دخول للمنظومة</button>` : ''}
       ${canSee && can('edit') ? `<button class="btn ghost sm" onclick="editCred('${x.id}')">✏️</button>` : ''}${can('delete') ? `<button class="btn danger sm" onclick="delCred('${x.id}')">🗑</button>` : ''}</div>
     ${x.url ? `<div class="row"><span class="lab">الرابط</span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(x.url)}</a></div>` : ''}
     <div class="row"><span class="lab">اسم المستخدم</span><code>${esc(x.username || '—')}</code>${x.username ? `<button class="btn ghost sm" onclick="copyText(${esc(JSON.stringify(x.username))})">نسخ</button>` : ''}</div>
@@ -1561,7 +1589,7 @@ function viewClaims() {
 }
 
 /* ============================ المستخدمون ============================ */
-const PERM_LABELS = { viewSecrets: 'رؤية كلمات سر الممولين', edit: 'إضافة وتعديل البيانات', delete: 'الحذف', claims: 'المطالبات', fees: 'رؤية الأتعاب ومطالبات الأتعاب', export: 'التصدير إلى Excel', admin: 'مدير (كل الصلاحيات)' };
+const PERM_LABELS = { viewSecrets: 'رؤية كلمات سر الممولين', edit: 'إضافة وتعديل البيانات', delete: 'الحذف', claims: 'المطالبات', fees: 'رؤية الأتعاب ومطالبات الأتعاب', autoLogin: 'الدخول للمنظومة بضغطة (من غير ما يشوف كلمات السر)', export: 'التصدير إلى Excel', admin: 'مدير (كل الصلاحيات)' };
 function viewUsers() {
   setTitle('المستخدمون');
   if (!can('admin')) return $('#view').innerHTML = '<div class="empty">غير مسموح</div>';
@@ -2102,7 +2130,7 @@ function credUrl(x) {
   return String((x.system === 'قديمة' ? (s.urlOld || D.urlOld) : (s.urlNew || D.urlNew))).trim();
 }
 async function loginToSystem(credId, companyId) {
-  if (!can('viewSecrets')) return toast('ليست لديك صلاحية', 1);
+  if (!canLogin()) return toast('ليست لديك صلاحية', 1);
   let x = credId ? S.creds.find(c => c.id === credId) : null;
   if (!x) {
     const list = S.creds.filter(c => c.companyId === companyId);

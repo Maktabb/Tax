@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -53,7 +53,7 @@ const SERVER_ONLY = {
   DOCS: ['fileId', 'fileName', 'mime', 'size', 'uploadedAt', 'uploadedBy']
 };
 
-const PERMS = ['viewSecrets', 'edit', 'delete', 'claims', 'fees', 'export', 'admin'];
+const PERMS = ['viewSecrets', 'autoLogin', 'edit', 'delete', 'claims', 'fees', 'export', 'admin'];
 const FEE_KEYS = ['returnFee', 'feeAgreement', 'prevFees'];
 const MIN_PW = 4;
 const DONE_STATUSES = ['تم التقديم', 'لا يلزم'];
@@ -449,7 +449,7 @@ function stripCompany(c) {
 function actBootstrap(req, user) {
   const settings = getSettings();
   const creds = readTable('CREDS').map(function (c) {
-    if (!user.perms.viewSecrets) { c.secret = c.secret ? '•' : ''; c.extra = c.extra ? '•' : ''; }
+    if (!user.perms.viewSecrets && !user.perms.autoLogin) { c.secret = c.secret ? '•' : ''; c.extra = c.extra ? '•' : ''; }
     return c;
   });
   return {
@@ -789,7 +789,7 @@ function actGetLog(req, user) {
 }
 
 function actLogReveal(req, user) {
-  need(user, 'viewSecrets');
+  if (!(req.login && user.perms.autoLogin)) need(user, 'viewSecrets');
   if (req.bulk && req.credIds) { logAct(user, 'طباعة بيانات دخول', 'CREDS', '', String(req.credIds.length) + ' حساب'); return {}; }
   const c = readTable('CREDS').filter(function (x) { return x.id === req.credId; })[0];
   if (c) {
