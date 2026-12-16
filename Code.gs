@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -770,6 +770,7 @@ function actGetLog(req, user) {
 
 function actLogReveal(req, user) {
   need(user, 'viewSecrets');
+  if (req.bulk && req.credIds) { logAct(user, 'طباعة بيانات دخول', 'CREDS', '', String(req.credIds.length) + ' حساب'); return {}; }
   const c = readTable('CREDS').filter(function (x) { return x.id === req.credId; })[0];
   if (c) {
     const comp = readTable('COMPANIES').filter(function (x) { return x.id === c.companyId; })[0];

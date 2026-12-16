@@ -812,6 +812,7 @@ async function startApp() {
   try { await loadAll(); } catch (e) { S.token = null; ssSet('tp_token', null); if (e.message !== 'AUTH') toast(errMsg(e), 1); return showLogin(); }
   renderShell();
   if (!location.hash || location.hash === '#') location.hash = '#/dashboard'; else route();
+  setTimeout(autoGenerateFilings, 1200);
 }
 async function logout(expired) {
   if (!expired) { try { await api('logout', {}, { silent: true }); } catch (e) { } }
@@ -823,7 +824,7 @@ async function refresh(silent) { try { if (silent) { const r = await api('bootst
 
 /* ============================ الهيكل والتنقل ============================ */
 const NAV = [
-  ['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات والممولين'], ['filings', '🧾', 'الإقرارات'], ['renewals', '🔄', 'التجديدات'],
+  ['dashboard', '🏠', 'الرئيسية'], ['companies', '🏢', 'الشركات والممولين'], ['filings', '🧾', 'الإقرارات'], ['renewals', '🔄', 'التجديدات'], ['logins', '🖨', 'طباعة بيانات الدخول', 'viewSecrets'],
   ['calendar', '📅', 'التقويم والتذكيرات'], ['claims', '💰', 'المطالبات'], ['sep'],
   ['users', '👥', 'المستخدمون', 'admin'], ['settings', '⚙️', 'الإعدادات', 'admin'], ['log', '📜', 'سجل العمليات', 'admin']
 ];
@@ -853,7 +854,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const page = parts[0] || 'dashboard';
   $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === page || (page === 'company' && a.dataset.nav === 'companies')));
-  const V = { dashboard: viewDashboard, companies: viewCompanies, company: () => viewCompany(parts[1], parts[2] || 'overview'), filings: viewFilings, renewals: viewRenewals, calendar: viewCalendar, claims: viewClaims, users: viewUsers, settings: viewSettings, log: viewLog };
+  const V = { dashboard: viewDashboard, companies: viewCompanies, company: () => viewCompany(parts[1], parts[2] || 'overview'), filings: viewFilings, renewals: viewRenewals, logins: viewLogins, calendar: viewCalendar, claims: viewClaims, users: viewUsers, settings: viewSettings, log: viewLog };
   (V[page] || viewDashboard)();
   window.scrollTo(0, 0);
 }
@@ -950,6 +951,11 @@ function viewDashboard() {
 
 /* ============================ الشركات ============================ */
 const CF = { q: '', regime: '', ob: '', assigned: '', flag: '' };
+function renewList(c) { const dd = Number(S.settings.docAlertDays || 30); return DOC_FIELDS.filter(([k]) => c[k] && daysLeft(c[k]) !== null && daysLeft(c[k]) <= dd).map(([k, l, ic]) => ({ k, l, ic, n: daysLeft(c[k]) })); }
+function renewChips(c) {
+  const r = renewList(c); if (!r.length) return '<span class="mute">لا يوجد</span>';
+  return r.map(x => `<span class="chip ${x.n < 0 ? 'bad' : 'warn'}" title="${esc(x.l)} — ${esc(relDays(c[x.k]))}">${x.ic} ${x.n < 0 ? 'منتهي' : 'قريب'}</span>`).join(' ');
+}
 function viewCompanies() {
   setTitle('الشركات والممولين');
   $('#view').innerHTML = `<div class="toolbar">
@@ -957,10 +963,10 @@ function viewCompanies() {
     <select class="inp sm" id="cr"><option value="">كل الأنظمة</option>${REGIMES.map(r => `<option ${CF.regime === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <select class="inp sm" id="co"><option value="">كل الالتزامات</option>${[['hasIncome', 'دخل'], ['hasVat', 'قيمة مضافة'], ['hasPayroll', 'أجور ومرتبات'], ['hasWht', 'خصم وإضافة'], ['hasEinvoice', 'فاتورة إلكترونية'], ['hasEreceipt', 'إيصال إلكتروني']].map(o => `<option value="${o[0]}" ${CF.ob === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
     <select class="inp sm" id="ca"><option value="">كل الزملاء</option>${userOpts().filter(Boolean).map(u => `<option ${CF.assigned === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
-    <select class="inp sm" id="cf"><option value="">بدون فلتر</option><option value="late" ${CF.flag === 'late' ? 'selected' : ''}>عليها متأخرات</option><option value="nowa" ${CF.flag === 'nowa' ? 'selected' : ''}>بدون جروب واتساب</option><option value="noupd" ${CF.flag === 'noupd' ? 'selected' : ''}>غير محدّثة البيانات</option><option value="bal" ${CF.flag === 'bal' ? 'selected' : ''}>عليها رصيد</option></select>
+    <select class="inp sm" id="cf"><option value="">بدون فلتر</option><option value="late" ${CF.flag === 'late' ? 'selected' : ''}>عليها متأخرات</option><option value="ren" ${CF.flag === 'ren' ? 'selected' : ''}>لها تجديد منتهي أو قريب</option><option value="nowa" ${CF.flag === 'nowa' ? 'selected' : ''}>بدون جروب واتساب</option><option value="noupd" ${CF.flag === 'noupd' ? 'selected' : ''}>غير محدّثة البيانات</option><option value="bal" ${CF.flag === 'bal' ? 'selected' : ''}>عليها رصيد</option></select>
   </div>
   <div class="btns" style="margin-bottom:12px">${can('edit') ? '<button class="btn gold" onclick="editCompany()">＋ شركة جديدة</button><button class="btn ghost" onclick="location.hash=&quot;#/settings&quot;">📦 استيراد / تصدير (الإعدادات)</button>' : ''}${can('export') ? '' : ''}<span class="mute small" id="ccount"></span></div>
-  <div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>النظام</th><th class="hide-m">الالتزامات</th><th>أقرب موعد</th><th class="hide-m">الرصيد</th><th class="hide-m">المسؤول</th><th class="hide-m">واتساب</th><th>دخول</th></tr></thead><tbody id="ctb"></tbody></table></div>`;
+  <div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>النظام</th><th class="hide-m">الالتزامات</th><th>التجديدات</th><th>أقرب موعد</th><th class="hide-m">الأتعاب</th><th class="hide-m">الرصيد</th><th class="hide-m">المسؤول</th><th class="hide-m">واتساب</th><th>دخول</th></tr></thead><tbody id="ctb"></tbody></table></div>`;
   const draw = () => {
     const q = CF.q.toLowerCase(), qn = normTax(CF.q);
     const items = allItems();
@@ -968,16 +974,17 @@ function viewCompanies() {
     const lateSet = new Set(S.filings.filter(isOverdue).map(f => f.companyId));
     const list = S.companies.filter(c => (!q || (c.name || '').toLowerCase().includes(q) || (qn && (normTax(c.taxNo).includes(qn) || normTax(c.phone).includes(qn)))) &&
       (!CF.regime || c.regime === CF.regime) && (!CF.ob || c[CF.ob] === 'نعم') && (!CF.assigned || c.assignedTo === CF.assigned) &&
-      (!CF.flag || (CF.flag === 'late' && lateSet.has(c.id)) || (CF.flag === 'nowa' && c.waGroup !== 'نعم') || (CF.flag === 'noupd' && c.dataUpdate === 'لا') || (CF.flag === 'bal' && num(c.taxBalance) > 0)))
+      (!CF.flag || (CF.flag === 'late' && lateSet.has(c.id)) || (CF.flag === 'nowa' && c.waGroup !== 'نعم') || (CF.flag === 'noupd' && c.dataUpdate === 'لا') || (CF.flag === 'bal' && num(c.taxBalance) > 0) || (CF.flag === 'ren' && renewList(c).length)))
       .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
     $('#ccount').textContent = list.length + ' من ' + S.companies.length;
     $('#ctb').innerHTML = list.map(c => { const n = nextOf[c.id]; return `<tr class="click" onclick="location.hash='#/company/${c.id}'">
       <td><b>${esc(c.name)}</b>${lateSet.has(c.id) ? ' <span class="dot bad" title="عليها متأخرات"></span>' : ''}<div class="mute small">${esc(c.legalForm || '')}</div></td>
       <td class="nowrap" dir="ltr" style="text-align:right">${esc(c.taxNo || '—')}</td><td>${regimeChip(c)}</td><td class="hide-m">${obligChips(c)}</td>
+      <td>${renewChips(c)}</td>
       <td>${n ? `<span class="chip ${n.sev}">${fd(n.date)}</span><div class="mute small">${n.icon} ${esc(n.title)}</div>` : '<span class="mute">—</span>'}</td>
-      <td class="num hide-m">${num(c.taxBalance) ? money(c.taxBalance) : '—'}</td><td class="hide-m">${esc(c.assignedTo || '—')}</td>
+      <td class="hide-m">${c.returnFee ? money(c.returnFee) : esc(c.feeAgreement || '—')}</td><td class="num hide-m">${num(c.taxBalance) ? money(c.taxBalance) : '—'}</td><td class="hide-m">${esc(c.assignedTo || '—')}</td>
       <td class="hide-m">${c.waGroup === 'نعم' ? '<span class="chip ok">جروب</span>' : (c.phone ? '<span class="chip">رقم</span>' : '—')}</td>
-      <td onclick="event.stopPropagation()">${can('viewSecrets') ? `<button class="btn gold sm" onclick="loginToSystem(null,'${c.id}')">🚀 دخول</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">لا توجد شركات مطابقة</td></tr>';
+      <td onclick="event.stopPropagation()">${can('viewSecrets') ? `<button class="btn gold sm" onclick="loginToSystem(null,'${c.id}')">🚀 دخول</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">لا توجد شركات مطابقة</td></tr>';
   };
   $('#cq').oninput = debounce(e => { CF.q = e.target.value; draw(); }, 200);
   [['cr', 'regime'], ['co', 'ob'], ['ca', 'assigned'], ['cf', 'flag']].forEach(([id, k]) => $('#' + id).onchange = e => { CF[k] = e.target.value; draw(); });
@@ -1025,6 +1032,7 @@ function viewCompany(id, tab) {
       <div class="badges" style="margin-top:6px">${regimeChip(c)}${obligChips(c).replace(/^<div class="badges">|<\/div>$/g, '')}${late ? `<span class="chip bad">${late} متأخر</span>` : ''}${c.dataUpdate === 'لا' ? '<span class="chip warn">غير محدّث البيانات</span>' : ''}</div></div>
     <div class="btns">${can('edit') ? `<button class="btn ghost" onclick="editCompany(comp('${id}'))">✏️ تعديل</button>` : ''}
       <button class="btn gold" onclick="clientReportDialog('${id}')">📄 تقرير للممول</button>
+      ${can('edit') || can('claims') ? `<button class="btn" onclick="feeClaimDialog('${id}')">🧾 مطالبة أتعاب</button>` : ''}
       <button class="btn ok" onclick="openWhatsApp(comp('${id}'))">💬 ${c.waGroup === 'نعم' && c.waLink ? 'جروب الواتساب' : 'واتساب'}</button>
       ${can('delete') ? `<button class="btn danger" onclick="deleteCompany('${id}')">🗑</button>` : ''}</div></div></div>
   <div class="tabs">${CTABS.map(t => `<div class="tab ${t[0] === tab ? 'active' : ''}" onclick="location.hash='#/company/${id}/${t[0]}'">${t[1]}</div>`).join('')}</div>
@@ -1310,12 +1318,12 @@ function viewFilings() {
     if (isCo) {
       const list = S.companies.filter(c => sec.co(c) && nameOk(c)).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
       $('#fcount').textContent = list.length + ' شركة';
-      $('#ftable').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>${sec.id === 'aud' ? 'بيانات الفحص' : 'التسجيل'}</th><th>إقرارات غير مقدمة</th><th>الأتعاب</th><th>المسؤول</th><th>دخول</th></tr></thead><tbody>
+      $('#ftable').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>الشركة</th><th>رقم التسجيل</th><th>${sec.id === 'aud' ? 'بيانات الفحص' : 'التسجيل'}</th><th>إقرارات غير مقدمة</th><th>المسؤول</th><th>دخول</th></tr></thead><tbody>
         ${list.map(c => { const open = S.filings.filter(f => f.companyId === c.id && !DONE.includes(f.status)).length;
           return `<tr class="click" onclick="location.hash='#/company/${c.id}'"><td><b>${esc(c.name)}</b></td><td dir="ltr" style="text-align:right">${esc(c.taxNo || '—')}</td>
           <td>${sec.id === 'aud' ? esc(c.auditNotes || '—') : `<span class="chip ok">فاتورة إلكترونية</span>${c.hasEreceipt === 'نعم' ? ' <span class="chip">إيصال إلكتروني</span>' : ''}`}</td>
-          <td>${open ? `<span class="chip warn">${open}</span>` : '<span class="mute">—</span>'}</td><td>${c.returnFee ? money(c.returnFee) : esc(c.feeAgreement || '—')}</td><td>${esc(c.assignedTo || '—')}</td>
-          <td onclick="event.stopPropagation()">${can('viewSecrets') ? `<button class="btn gold sm" onclick="loginToSystem(null,'${c.id}')">🚀 دخول</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">لا توجد شركات في هذا القسم</td></tr>'}</tbody></table></div>`;
+          <td>${open ? `<span class="chip warn">${open}</span>` : '<span class="mute">—</span>'}</td><td>${esc(c.assignedTo || '—')}</td>
+          <td onclick="event.stopPropagation()">${can('viewSecrets') ? `<button class="btn gold sm" onclick="loginToSystem(null,'${c.id}')">🚀 دخول</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا توجد شركات في هذا القسم</td></tr>'}</tbody></table></div>`;
       return;
     }
     window._fl = S.filings.filter(f => { const c = comp(f.companyId); if (!c) return false;
@@ -1331,10 +1339,20 @@ function viewFilings() {
 }
 function missingBanner() {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
-  const mo = iso(d).slice(0, 7), yr = String(new Date().getFullYear() - 1);
-  const p = planFilings(mo, yr); if (!p.length) return '';
+  const mo = iso(d).slice(0, 7), yr = '';
+  const p = planFilings(mo, 'auto'); if (!p.length) return '';
   const by = {}; p.forEach(x => by[x.type] = (by[x.type] || 0) + 1);
   return `<div class="banner" style="margin-bottom:12px">📥 شركات مسجّل عليها التزامات (حسب شيت الشركات) وليس لها إقرار للفترة الحالية: ${Object.entries(by).map(([k, v]) => esc(k) + ' (' + v + ')').join('، ')} <button class="btn gold sm" onclick="generateDialog('${mo}', '${yr}')">⚡ توليدها الآن</button></div>`;
+}
+// سنة الإقرار السنوي: السنة الماضية إن لم يمض على موعدها أكثر من 30 يومًا، وإلا السنة الحالية (فلا تظهر إقرارات قديمة كمتأخرة)
+function autoIncYear(r) { const y = new Date().getFullYear(); const due = new Date(y, r.month - 1, r.day); due.setDate(due.getDate() + 30); return new Date() <= due ? y - 1 : y; }
+async function autoGenerateFilings() {
+  if (window._autoGen || !can('edit') || !S.companies.length) return; window._autoGen = true;
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  const p = planFilings(iso(d).slice(0, 7), 'auto'); if (!p.length) return;
+  try { let n = 0; for (let i = 0; i < p.length; i += 400) { const r = await api('bulkSave', { table: 'FILINGS', rows: p.slice(i, i + 400) }, { silent: true }); r.rows.forEach(x => upsertLocal(S.filings, x)); n += r.added; }
+    if (n) { toast('تم توليد ' + n + ' إقرار تلقائيًا حسب نظام كل شركة والتزاماتها'); route(); } }
+  catch (e) { window._autoGen = false; }
 }
 function planFilings(month, year) {
   const out = [], R = rules();
@@ -1344,14 +1362,14 @@ function planFilings(month, year) {
     const [y, m] = month.split('-').map(Number); const qEnd = m % 3 === 0; const qp = y + '-Q' + Math.ceil(m / 3);
     S.companies.forEach(c => {
       const simp = c.regime === 'تسهيلات';
-      if (c.hasVat === 'نعم') { if (!simp) push(c, T.VAT, month, dueFor(y, m, R.VAT)); else if (qEnd) push(c, T.VAT, qp, dueFor(y, m, R.VATQ)); }
+      if (c.hasVat === 'نعم' && !(c.vatRegDate && c.vatRegDate.slice(0, 7) > month)) { if (!simp) push(c, T.VAT, month, dueFor(y, m, R.VAT)); else if (qEnd) push(c, T.VAT, qp, dueFor(y, m, R.VATQ)); }
       if (c.hasPayroll === 'نعم' && qEnd) push(c, T.PAY, qp, dueFor(y, m, R.PAY));
       if (c.hasWht === 'نعم' && !simp && qEnd) push(c, T.WHT, qp, dueFor(y, m, R.WHT));
     });
   }
   if (year) {
-    const y = Number(year);
-    S.companies.forEach(c => { if (c.hasIncome === 'نعم') { const r = INDIVIDUAL_FORMS.includes(c.legalForm) ? R.INC_IND : R.INC_CO; push(c, T.INC, String(y), iso(new Date(y + 1, r.month - 1, r.day))); } });
+    const y = Number(year) || 0;
+    S.companies.forEach(c => { if (c.hasIncome === 'نعم') { const r = INDIVIDUAL_FORMS.includes(c.legalForm) ? R.INC_IND : R.INC_CO; const yy = year === 'auto' ? autoIncYear(r) : y; push(c, T.INC, String(yy), iso(new Date(yy + 1, r.month - 1, r.day))); } });
   }
   return out;
 }
@@ -1435,7 +1453,7 @@ function viewClaims() {
   setTitle('المطالبات');
   $('#view').innerHTML = `<div class="toolbar"><input class="inp grow" id="kq" placeholder="🔎 اسم الشركة أو البيان" value="${esc(KF.q)}">
     <select class="inp sm" id="ks"><option value="open" ${KF.status === 'open' ? 'selected' : ''}>المفتوحة</option>${CLAIM_STATUSES.map(s => `<option ${KF.status === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="" ${KF.status === '' ? 'selected' : ''}>الكل</option></select></div>
-    <div class="btns" style="margin-bottom:12px">${can('claims') || can('edit') ? '<button class="btn gold" onclick="editClaim()">＋ مطالبة جديدة</button>' : ''}<span class="chip warn" id="ktot"></span></div><div id="ktable"></div>`;
+    <div class="btns" style="margin-bottom:12px">${can('claims') || can('edit') ? '<button class="btn gold" onclick="editClaim()">＋ مطالبة جديدة</button><button class="btn" onclick="feeClaimDialog()">🧾 مطالبة أتعاب مصغرة</button>' : ''}<span class="chip warn" id="ktot"></span></div><div id="ktable"></div>`;
   const draw = () => {
     const q = KF.q.toLowerCase();
     const list = S.claims.filter(x => comp(x.companyId) && (!q || compName(x.companyId).toLowerCase().includes(q) || (x.title || '').toLowerCase().includes(q)) &&
@@ -1987,6 +2005,74 @@ function placeInstallBtn() {
   lock.before(b);
 }
 setInterval(() => { if ((_installEvt || isIOS()) && !isStandalone()) placeInstallBtn(); }, 1500);
+
+/* ============================ طباعة بيانات الدخول ============================ */
+const LP = { b: 0, q: '', sel: new Set(), all: true };
+function loginRows(b) { return S.creds.filter(x => x.portal === LOGIN_BLOCKS[b].portal && comp(x.companyId)).map(x => ({ x, c: comp(x.companyId) })).sort((a, b2) => a.c.name.localeCompare(b2.c.name, 'ar')); }
+function viewLogins() {
+  setTitle('طباعة بيانات الدخول');
+  if (!can('viewSecrets')) { $('#view').innerHTML = '<div class="empty">ليس لديك صلاحية عرض بيانات الدخول</div>'; return; }
+  $('#view').innerHTML = `<div class="banner" style="margin-bottom:12px">🔐 الصفحة المطبوعة فيها كلمات سر ظاهرة. سلّمها للمختص فقط، ولا تتركها على المكتب أو تصوّرها.</div>
+  <div class="toolbar"><select class="inp sm" id="lb">${LOGIN_BLOCKS.map((b, i) => `<option value="${i}" ${LP.b === i ? 'selected' : ''}>${esc(b.lab ? b.lab.replace(/ — $/, '') : 'موقع الضرائب (الإقرارات)')}</option>`).join('')}</select>
+    <input class="inp grow" id="lq" placeholder="🔎 اسم الشركة أو رقم التسجيل" value="${esc(LP.q)}">
+    <label class="small"><input type="checkbox" id="lpw" checked> إظهار كلمة السر</label></div>
+  <div class="btns" style="margin-bottom:12px"><button class="btn gold" id="lprint">🖨 طباعة المحدد</button><button class="btn ghost" id="lall">تحديد الكل / إلغاء</button><span class="mute small" id="lcount"></span></div>
+  <div id="ltable"></div>`;
+  const draw = () => {
+    const q = LP.q.toLowerCase(), qn = normTax(LP.q);
+    const list = loginRows(LP.b).filter(({ c }) => !q || c.name.toLowerCase().includes(q) || (qn && normTax(c.taxNo).includes(qn)));
+    window._lpl = list; $('#lcount').textContent = list.length + ' حساب · المحدد ' + list.filter(r => LP.sel.has(r.x.id)).length;
+    $('#ltable').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>الشركة</th><th>رقم التسجيل</th><th>اسم المستخدم</th><th>الرابط</th></tr></thead><tbody>${list.slice(0, 700).map(({ x, c }) =>
+      `<tr><td><input type="checkbox" data-s="${x.id}" ${LP.sel.has(x.id) ? 'checked' : ''}></td><td><b>${esc(c.name)}</b></td><td dir="ltr" style="text-align:right">${esc(c.taxNo || '—')}</td><td dir="ltr" style="text-align:right">${esc(x.username || '—')}</td><td dir="ltr" style="text-align:right" class="small">${esc(credUrl(x) || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا توجد حسابات لهذه البوابة</td></tr>'}</tbody></table></div>`;
+    $$('[data-s]').forEach(el => el.onchange = () => { el.checked ? LP.sel.add(el.dataset.s) : LP.sel.delete(el.dataset.s); $('#lcount').textContent = list.length + ' حساب · المحدد ' + list.filter(r => LP.sel.has(r.x.id)).length; });
+  };
+  $('#lb').onchange = e => { LP.b = Number(e.target.value); LP.sel.clear(); draw(); };
+  $('#lq').oninput = debounce(e => { LP.q = e.target.value; draw(); });
+  $('#lall').onclick = () => { const l = window._lpl || []; const all = l.every(r => LP.sel.has(r.x.id)); l.forEach(r => all ? LP.sel.delete(r.x.id) : LP.sel.add(r.x.id)); draw(); };
+  $('#lprint').onclick = () => printLogins($('#lpw').checked);
+  draw();
+}
+async function printLogins(showPw) {
+  const rows = (window._lpl || []).filter(r => LP.sel.has(r.x.id));
+  if (!rows.length) return toast('حدّد شركة واحدة على الأقل', 1);
+  if (showPw && !(await Vault.ensure())) return;
+  busy(true);
+  try {
+    const dec = async v => { if (!v) return ''; try { return String(v).startsWith('v1:') ? await Vault.dec(Vault.key, v) : v; } catch (e) { return '⚠'; } };
+    const out = [];
+    for (const { x, c } of rows) out.push({ c, x, pw: showPw ? await dec(x.secret) : '', ex: showPw ? await dec(x.extra) : '' });
+    const lab = LOGIN_BLOCKS[LP.b].lab ? LOGIN_BLOCKS[LP.b].lab.replace(/ — $/, '') : 'موقع الضرائب (الإقرارات)';
+    const inner = `<table><thead><tr><th>م</th><th>الشركة</th><th>رقم التسجيل</th><th>رابط الدخول</th><th>اسم المستخدم</th>${showPw ? '<th>كلمة السر</th><th>رمز إضافي</th>' : ''}</tr></thead><tbody>${out.map((o, i) =>
+      `<tr><td>${i + 1}</td><td><b>${esc(o.c.name)}</b></td><td dir="ltr">${esc(o.c.taxNo || '—')}</td><td dir="ltr" style="font-size:10px">${esc(credUrl(o.x) || '—')}</td><td dir="ltr">${esc(o.x.username || '—')}</td>${showPw ? `<td dir="ltr"><b>${esc(o.pw || '—')}</b></td><td dir="ltr" style="font-size:10px">${esc(o.ex || '')}</td>` : ''}</tr>`).join('')}</tbody></table>
+      <p style="font-size:11px;color:#a00">⚠ بيانات سرية — للاستخدام الداخلي فقط. أتلف الورقة بعد الاستخدام.</p>`;
+    printHtml(pdoc('بيانات الدخول — ' + lab, inner));
+    api('logReveal', { credIds: out.map(o => o.x.id), bulk: true }, { silent: true }).catch(() => { });
+  } catch (e) { toast(errMsg(e), 1); } finally { busy(false); }
+}
+
+/* ============================ نموذج مطالبة أتعاب مصغر ============================ */
+function feeClaimDialog(companyId) {
+  const c0 = comp(companyId) || {}; const t = today();
+  const m = modal('🧾 مطالبة أتعاب', `<div class="form-grid">
+    ${fieldHtml({ k: 'companyId', l: 'الشركة', t: 'select', o: companyOpts, full: 1 }, companyId || '')}
+    ${fieldHtml({ k: 'title', l: 'البيان', full: 1 }, 'أتعاب إعداد وتقديم الإقرارات الضريبية')}
+    ${fieldHtml({ k: 'period', l: 'الفترة' }, t.slice(0, 7))}${fieldHtml({ k: 'amount', l: 'المبلغ (ج.م)', t: 'number' }, c0.returnFee || '')}
+    ${fieldHtml({ k: 'dueDate', l: 'تاريخ السداد', t: 'date' }, addDays(t, 7))}
+    ${fieldHtml({ k: 'notes', l: 'ملاحظة (تظهر في الورقة)', t: 'textarea', full: 1 }, c0.feeAgreement || '')}</div>`,
+    `<button class="btn gold" data-sp>💾 حفظ كمطالبة وطباعة</button><button class="btn ghost" data-po>🖨 طباعة فقط</button>`);
+  const read = () => { const g = k => $('#f_' + k, m).value; return { companyId: g('companyId'), title: g('title').trim(), period: g('period').trim(), amount: g('amount'), dueDate: g('dueDate'), notes: g('notes').trim() }; };
+  const pr = v => {
+    const c = comp(v.companyId) || {};
+    printHtml(pdoc('مطالبة أتعاب', `<div class="box grid2"><div><b>السادة:</b> ${esc(c.name || '')}</div><div><b>رقم التسجيل:</b> <span dir="ltr">${esc(c.taxNo || '—')}</span></div></div>
+      <table><thead><tr><th>البيان</th><th>الفترة</th><th>المبلغ</th><th>تاريخ السداد</th></tr></thead><tbody><tr><td>${esc(v.title)}</td><td>${esc(periodLabel(v.period) || '—')}</td><td><b>${money(v.amount)} ج.م</b></td><td>${fd(v.dueDate)}</td></tr></tbody></table>
+      ${v.notes ? `<div class="box" style="white-space:pre-wrap">${esc(v.notes)}</div>` : ''}<p style="margin-top:26px"><b>${esc(officeName())}</b></p>`));
+  };
+  $('[data-po]', m).onclick = () => { const v = read(); if (!v.companyId || !num(v.amount)) return toast('اختر الشركة واكتب المبلغ', 1); pr(v); };
+  $('[data-sp]', m).onclick = async () => {
+    const v = read(); if (!v.companyId || !num(v.amount)) return toast('اختر الشركة واكتب المبلغ', 1);
+    try { await saveRow('CLAIMS', Object.assign({}, v, { taxType: 'أتعاب', status: 'مفتوحة', paid: '' }), S.claims); m.remove(); toast('تم حفظ المطالبة'); pr(v); } catch (e) { toast(errMsg(e), 1); }
+  };
+}
 
 </script>
 </body>
