@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -27,13 +27,15 @@ const TABLES = {
     'crNo', 'crExpiry', 'taxCardNo', 'taxCardExpiry', 'esealExpiry', 'etaSubExpiry',
     'taxBalance', 'balanceDate', 'notes', 'invoiceNotes', 'revenueNotes',
     'portalEnabled', 'portalCodeHash', 'driveFolderId', 'createdAt', 'updatedAt', 'updatedBy',
-    'returnFee', 'feeAgreement', 'hasAudit', 'auditNotes', 'vatExpiry'],
+    'returnFee', 'feeAgreement', 'hasAudit', 'auditNotes', 'vatExpiry',
+    'serial', 'activityStatus', 'clientClass', 'services', 'accountantCode', 'trust', 'prevFees', 'prevTaxes', 'taxSystem'],
   CREDS: ['id', 'companyId', 'portal', 'url', 'username', 'secret', 'extra', 'notes', 'updatedAt', 'updatedBy', 'system'],
   FILINGS: ['id', 'companyId', 'type', 'period', 'dueDate', 'status', 'submittedDate', 'revenue', 'salesInvoices',
-    'purchases', 'taxDue', 'taxPaid', 'refNo', 'fileId', 'fileName', 'notes', 'sentAt', 'updatedAt', 'updatedBy'],
+    'purchases', 'taxDue', 'taxPaid', 'refNo', 'fileId', 'fileName', 'notes', 'sentAt', 'updatedAt', 'updatedBy', 'handling'],
   CLAIMS: ['id', 'companyId', 'title', 'taxType', 'period', 'amount', 'paid', 'dueDate', 'status', 'notes',
     'sentAt', 'createdAt', 'createdBy'],
   EVENTS: ['id', 'companyId', 'title', 'date', 'kind', 'done', 'notes', 'createdBy'],
+  HISTORY: ['id', 'companyId', 'topic', 'date', 'text', 'createdAt', 'createdBy'],
   DOCS: ['id', 'companyId', 'title', 'fileId', 'fileName', 'mime', 'size', 'clientVisible', 'uploadedAt', 'uploadedBy'],
   SETTINGS: ['key', 'value'],
   LOG: ['at', 'user', 'action', 'entity', 'entityId', 'details']
@@ -41,7 +43,7 @@ const TABLES = {
 
 const SHEET_NAMES = {
   USERS: 'المستخدمون', COMPANIES: 'الشركات', CREDS: 'بيانات_الدخول', FILINGS: 'الإقرارات',
-  CLAIMS: 'المطالبات', EVENTS: 'المواعيد', DOCS: 'المستندات', SETTINGS: 'الإعدادات', LOG: 'السجل'
+  CLAIMS: 'المطالبات', EVENTS: 'المواعيد', DOCS: 'المستندات', SETTINGS: 'الإعدادات', LOG: 'السجل', HISTORY: 'السجل_التاريخي'
 };
 
 // حقول يديرها السيرفر فقط ولا تُكتب من الواجهة
@@ -51,7 +53,9 @@ const SERVER_ONLY = {
   DOCS: ['fileId', 'fileName', 'mime', 'size', 'uploadedAt', 'uploadedBy']
 };
 
-const PERMS = ['viewSecrets', 'edit', 'delete', 'claims', 'export', 'admin'];
+const PERMS = ['viewSecrets', 'edit', 'delete', 'claims', 'fees', 'export', 'admin'];
+const FEE_KEYS = ['returnFee', 'feeAgreement', 'prevFees'];
+const MIN_PW = 4;
 const DONE_STATUSES = ['تم التقديم', 'لا يلزم'];
 const SESSION_TTL = 21600; // 6 ساعات (أقصى مدة للكاش)
 
@@ -138,7 +142,8 @@ function ensureSchema() {
   if (!p.getProperty('SS_ID') || p.getProperty('SCHEMA_V') === VERSION) return;
   withLock(function () {
     Object.keys(TABLES).forEach(function (t) {
-      const sheet = sh(t); if (!sheet) return;
+      let sheet = sh(t);
+      if (!sheet) { sheet = SpreadsheetApp.openById(p.getProperty('SS_ID')).insertSheet(SHEET_NAMES[t] || t); sheet.setFrozenRows(1); }
       const cols = TABLES[t];
       if (sheet.getMaxColumns() < cols.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), cols.length - sheet.getMaxColumns());
       sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#0b1f3a').setFontColor('#ffffff');
@@ -146,6 +151,8 @@ function ensureSchema() {
     });
     // ترحيل: حذف الشرطات من أرقام التسجيل القديمة
     try { const fix = readTable('COMPANIES').filter(function (c) { const d = normTax(c.taxNo); return d.length === 9 && d !== c.taxNo; }).map(function (c) { return { id: c.id, taxNo: normTax(c.taxNo) }; }); if (fix.length) upsertMany('COMPANIES', fix); } catch (e) { }
+    try { const cs = readTable('COMPANIES').slice().sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); }); let m = 0; cs.forEach(function (c) { m = Math.max(m, Number(c.serial) || 0); });
+      const fx = cs.filter(function (c) { return !c.serial; }).map(function (c) { return { id: c.id, serial: String(++m) }; }); if (fx.length) upsertMany('COMPANIES', fx); } catch (e) { }
     p.setProperty('SCHEMA_V', VERSION);
   });
 }
@@ -352,7 +359,7 @@ function actSetup(req) {
   return withLock(function () {
     if (readTable('USERS').length) throw new Error('ALREADY_SETUP');
     if (String(req.setupCode || '') !== props().getProperty('SETUP_CODE')) throw new Error('BAD_SETUP_CODE');
-    if (!req.username || !req.password || String(req.password).length < 8) throw new Error('WEAK_PASSWORD');
+    if (!req.username || !req.password || String(req.password).length < MIN_PW) throw new Error('WEAK_PASSWORD');
     if (!req.vaultSalt || !req.vaultCheck) throw new Error('BAD_REQUEST');
     const salt = newId();
     const u = {
@@ -394,7 +401,7 @@ function actChangePassword(req, user) {
   return withLock(function () {
     const u = readTable('USERS').filter(function (x) { return x.id === user.id; })[0];
     if (hashPw(String(req.oldPassword || ''), u.salt) !== u.hash) throw new Error('BAD_LOGIN');
-    if (String(req.newPassword || '').length < 8) throw new Error('WEAK_PASSWORD');
+    if (String(req.newPassword || '').length < MIN_PW) throw new Error('WEAK_PASSWORD');
     const salt = newId();
     upsertMany('USERS', [{ id: u.id, salt: salt, hash: hashPw(req.newPassword, salt) }]);
     logAct(user, 'تغيير كلمة السر', 'USERS', u.id, '');
@@ -416,11 +423,11 @@ function actSaveUser(req, user) {
     };
     if (row.id === user.id && (row.active === 'لا' || row.role !== 'admin')) throw new Error('CANT_DEMOTE_SELF');
     if (!row.id) {
-      if (String(req.password || '').length < 8) throw new Error('WEAK_PASSWORD');
+      if (String(req.password || '').length < MIN_PW) throw new Error('WEAK_PASSWORD');
       row.createdAt = nowIso();
     }
     if (req.password) {
-      if (String(req.password).length < 8) throw new Error('WEAK_PASSWORD');
+      if (String(req.password).length < MIN_PW) throw new Error('WEAK_PASSWORD');
       row.salt = newId();
       row.hash = hashPw(req.password, row.salt);
     }
@@ -447,9 +454,10 @@ function actBootstrap(req, user) {
   });
   return {
     me: user,
-    companies: readTable('COMPANIES').map(stripCompany),
+    companies: readTable('COMPANIES').map(function (c) { c = stripCompany(c); if (!user.perms.fees) FEE_KEYS.forEach(function (k) { delete c[k]; }); return c; }),
     filings: readTable('FILINGS'),
-    claims: readTable('CLAIMS'),
+    claims: readTable('CLAIMS').filter(function (x) { return user.perms.fees || x.taxType !== 'أتعاب'; }),
+    history: readTable('HISTORY'),
     events: readTable('EVENTS'),
     docs: readTable('DOCS'),
     creds: creds,
@@ -459,7 +467,7 @@ function actBootstrap(req, user) {
   };
 }
 
-const LABELS = { COMPANIES: 'شركة', CREDS: 'بيانات دخول', FILINGS: 'إقرار', CLAIMS: 'مطالبة', EVENTS: 'موعد', DOCS: 'مستند' };
+const LABELS = { COMPANIES: 'شركة', CREDS: 'بيانات دخول', FILINGS: 'إقرار', CLAIMS: 'مطالبة', EVENTS: 'موعد', DOCS: 'مستند', HISTORY: 'ملاحظة تاريخية' };
 
 function checkWrite(table, user) {
   if (!LABELS[table]) throw new Error('FORBIDDEN');
@@ -498,11 +506,21 @@ function describe(table, row) {
   return row.title || '';
 }
 
+function feeGuard(table, row, user) {
+  if (user.perms.fees) return row;
+  if (table === 'COMPANIES') FEE_KEYS.forEach(function (k) { delete row[k]; });
+  if (table === 'CLAIMS' && row.taxType === 'أتعاب') throw new Error('FORBIDDEN');
+  if (table === 'CLAIMS' && row.id && readTable('CLAIMS').some(function (x) { return x.id === row.id && x.taxType === 'أتعاب'; })) throw new Error('FORBIDDEN');
+  return row;
+}
+function nextSerial() { let m = 0; readTable('COMPANIES').forEach(function (c) { const n = Number(c.serial) || 0; if (n > m) m = n; }); return m; }
+
 function actSave(req, user) {
   const table = String(req.table || '');
   checkWrite(table, user);
   return withLock(function () {
-    const row = cleanRow(table, req.row || {});
+    const row = feeGuard(table, cleanRow(table, req.row || {}), user);
+    if (table === 'COMPANIES' && !row.id) row.serial = String(nextSerial() + 1);
     const isNew = !row.id;
     if (table === 'COMPANIES') {
       if (!row.name && isNew) throw new Error('BAD_REQUEST');
@@ -533,7 +551,8 @@ function fmtTax(s) { const d = normTax(s); return d.length === 9 ? d : String(s 
 function actBulkSave(req, user) {
   const table = String(req.table || '');
   checkWrite(table, user);
-  const rows = (req.rows || []).map(function (r) { return cleanRow(table, r); });
+  if ((table === 'COMPANIES' || table === 'CREDS') && !user.perms.admin) throw new Error('FORBIDDEN');
+  const rows = (req.rows || []).map(function (r) { return feeGuard(table, cleanRow(table, r), user); });
   if (rows.length > 3000) throw new Error('TOO_MANY');
   return withLock(function () {
     if (table === 'COMPANIES') {
@@ -551,6 +570,7 @@ function actBulkSave(req, user) {
         if (r.id && ex && ex.id !== r.id) throw new Error('DUP_TAXNO:' + ex.name);
         if (!r.id) { if (ex) r.id = ex.id; else { r.id = newId(); r._new = true; } }
       });
+      let sn = nextSerial(); rows.forEach(function (r) { if (r._new) r.serial = String(++sn); else delete r.serial; });
     }
     if (table === 'FILINGS') {
       const k = {};
@@ -583,7 +603,7 @@ function actRemove(req, user) {
     if (!removed.length) throw new Error('NOT_FOUND');
     const r = removed[0];
     if (table === 'COMPANIES') {
-      ['CREDS', 'FILINGS', 'CLAIMS', 'EVENTS', 'DOCS'].forEach(function (t) {
+      ['CREDS', 'FILINGS', 'CLAIMS', 'EVENTS', 'DOCS', 'HISTORY'].forEach(function (t) {
         deleteWhere(t, function (x) { return x.companyId === id; });
       });
       if (r.driveFolderId) { try { DriveApp.getFolderById(r.driveFolderId).setTrashed(true); } catch (e) { } }
@@ -744,7 +764,7 @@ function actClientChangeCode(req) {
 
 /* ============================ إعدادات وسجل ============================ */
 
-const SETTINGS_EDITABLE = ['officeName', 'officePhone', 'officeWhatsapp', 'officeAddress', 'notifyEmails', 'calendarName',
+const SETTINGS_EDITABLE = ['filingClasses', 'clientClasses', 'officeLogo', 'officeName', 'officePhone', 'officeWhatsapp', 'officeAddress', 'notifyEmails', 'calendarName',
   'reminderDays', 'rules', 'portalUrl', 'docAlertDays', 'urlOld', 'urlNew', 'urlEinv'];
 
 function actSaveSettings(req, user) {
