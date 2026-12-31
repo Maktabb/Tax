@@ -16,7 +16,7 @@
  *   - الشيت والفولدرات تبقى خاصة في Drive حسابك، والممول يحمّل ملفاته عبر السيرفر فقط بعد التحقق.
  */
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 
 const TABLES = {
   USERS: ['id', 'name', 'username', 'salt', 'hash', 'role', 'perms', 'active', 'createdAt', 'lastLogin'],
@@ -133,7 +133,7 @@ const PRIVATE_ACTIONS = {
   logout: actLogout, bootstrap: actBootstrap, save: actSave, remove: actRemove, bulkSave: actBulkSave,
   saveUser: actSaveUser, changePassword: actChangePassword, upload: actUpload, getFile: actGetFile,
   setClientCode: actSetClientCode, logReveal: actLogReveal, syncCalendar: actSyncCalendar,
-  saveSettings: actSaveSettings, getLog: actGetLog, reencrypt: actReencrypt
+  saveSettings: actSaveSettings, getLog: actGetLog, reencrypt: actReencrypt, resetVault: actResetVault
 };
 
 /** ترقية أعمدة الشيتات الموجودة عند تحديث الإصدار (إضافة أعمدة جديدة في النهاية فقط) */
@@ -811,6 +811,22 @@ function actReencrypt(req, user) {
     setSettings({ vaultSalt: req.vaultSalt, vaultCheck: req.vaultCheck });
     logAct(user, 'تغيير مفتاح الخزنة', 'SETTINGS', '', 'إعادة تشفير ' + rows.length + ' سجل');
     return {};
+  });
+}
+
+/** نسيان مفتاح الخزنة: مسح كلمات السر المشفرة وإنشاء مفتاح جديد (يلزم كلمة سر حساب المدير) */
+function actResetVault(req, user) {
+  need(user, 'admin');
+  throttle('rv:' + user.id);
+  return withLock(function () {
+    const u = readTable('USERS').filter(function (x) { return x.id === user.id; })[0];
+    if (!u || hashPw(String(req.password || ''), u.salt) !== u.hash) throw new Error('BAD_LOGIN');
+    if (!req.vaultSalt || !req.vaultCheck) throw new Error('BAD_REQUEST');
+    const rows = readTable('CREDS').filter(function (c) { return c.secret || c.extra; }).map(function (c) { return { id: c.id, secret: '', extra: '' }; });
+    if (rows.length) upsertMany('CREDS', rows);
+    setSettings({ vaultSalt: req.vaultSalt, vaultCheck: req.vaultCheck });
+    logAct(user, 'إعادة ضبط مفتاح الخزنة', 'SETTINGS', '', 'مسح كلمات سر ' + rows.length + ' سجل وإنشاء مفتاح جديد');
+    return { cleared: rows.length };
   });
 }
 

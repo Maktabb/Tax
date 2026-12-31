@@ -744,6 +744,7 @@ const Mock = {
       case 'syncCalendar': return { calendar: D.SETTINGS.calendarName, created: 0, updated: 0, removed: 0, demo: true };
       case 'saveSettings': need('admin'); Object.assign(D.SETTINGS, p.settings); return { settings: D.SETTINGS };
       case 'getLog': need('admin'); return { log: D.LOG.slice(0, 500) };
+      case 'resetVault': need('admin'); { let n = 0; D.CREDS.forEach(c => { if (c.secret || c.extra) { c.secret = ''; c.extra = ''; n++; } }); Object.assign(D.SETTINGS, { vaultSalt: p.vaultSalt, vaultCheck: p.vaultCheck }); return { cleared: n }; }
       case 'reencrypt': need('admin'); p.creds.forEach(r => Object.assign(D.CREDS.find(x => x.id === r.id), r)); Object.assign(D.SETTINGS, { vaultSalt: p.vaultSalt, vaultCheck: p.vaultCheck }); return {};
     }
     throw new Error('UNKNOWN_ACTION');
@@ -1652,7 +1653,8 @@ function viewSettings() {
     </tbody></table></div></div>
   <div class="btns" style="margin-bottom:16px"><button class="btn gold" onclick="saveSettings()">💾 حفظ الإعدادات</button><button class="btn" onclick="syncGCal()">🔄 مزامنة التقويم الآن</button></div>
   <div class="card"><h3>🔐 مفتاح الخزنة</h3><p class="mute small" style="margin-top:0">تغيير المفتاح يعيد تشفير كل كلمات السر داخل متصفحك ثم يحفظها. بعد التغيير أبلغ الزملاء المسموح لهم بالمفتاح الجديد.</p>
-    <button class="btn danger" onclick="changeVault()">تغيير مفتاح الخزنة</button></div>`;
+    <button class="btn danger" onclick="changeVault()">تغيير مفتاح الخزنة</button>
+    <button class="btn" onclick="resetVault()">نسيت المفتاح؟ إعادة ضبط الخزنة</button></div>`;
 }
 async function saveSettings() {
   const o = {}; ['officeName', 'officeAddress', 'officePhone', 'officeWhatsapp', 'portalUrl', 'urlNew', 'urlOld', 'urlEinv', 'filingClasses', 'clientClasses', 'notifyEmails', 'calendarName', 'reminderDays', 'docAlertDays'].forEach(k => o[k] = $('#f_' + k).value.trim());
@@ -1674,6 +1676,28 @@ function changeVault() {
         await api('reencrypt', { creds: rows, vaultSalt: nv.salt, vaultCheck: nv.check });
         S.settings.vaultSalt = nv.salt; S.settings.vaultCheck = nv.check; rows.forEach(r => Object.assign(S.creds.find(c => c.id === r.id), r));
         Vault.key = nv.key; Vault.touch(); updateLock(); toast('تم تغيير مفتاح الخزنة وإعادة تشفير ' + rows.length + ' سجل');
+      } finally { busy(false); }
+    }
+  });
+}
+
+async function resetVault() {
+  openForm({
+    title: '⚠️ إعادة ضبط الخزنة — يمسح كلمات السر المحفوظة', wide: false, saveText: 'مسح كلمات السر وإنشاء مفتاح جديد',
+    fields: [
+      { k: 'pw', l: 'كلمة سر حسابك في المنصة (للتأكيد)', t: 'password', req: 1, full: 1 },
+      { k: 'n1', l: 'مفتاح الخزنة الجديد (6 أحرف أو أرقام على الأقل)', t: 'password', req: 1, full: 1 },
+      { k: 'n2', l: 'تأكيد المفتاح الجديد', t: 'password', req: 1, full: 1 }],
+    onSave: async v => {
+      if (v.n1.length < 6 || v.n1 !== v.n2) { toast('المفتاح الجديد قصير أو التأكيد غير مطابق', 1); return false; }
+      if (!confirm('تأكيد: سيتم مسح كلمات سر بوابات الضرائب المحفوظة نهائيًا (باقي البيانات تبقى). بعدها استورد ملف الإكسيل لإرجاعها. متابعة؟')) return false;
+      busy(true);
+      try {
+        const nv = await Vault.create(v.n1);
+        const r = await api('resetVault', { password: v.pw, vaultSalt: nv.salt, vaultCheck: nv.check });
+        S.settings.vaultSalt = nv.salt; S.settings.vaultCheck = nv.check; S.creds.forEach(c => { c.secret = ''; c.extra = ''; });
+        await Vault.forget(); Vault.key = nv.key; Vault.touch(); updateLock();
+        toast('تمت إعادة الضبط (' + r.cleared + ' سجل). استورد ملف الإكسيل الآن لإرجاع كلمات السر');
       } finally { busy(false); }
     }
   });
