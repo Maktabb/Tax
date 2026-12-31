@@ -848,7 +848,7 @@ function showSetup() {
       ${fieldHtml({ k: 'pw2', l: 'تأكيد كلمة السر', t: 'password', req: 1 })}
       <div class="form-sec">مفتاح الخزنة (لتشفير كلمات سر الممولين)</div>
       <div class="field full"><div class="banner" style="margin:0">⚠️ مفتاح الخزنة يشفّر كل كلمات سر الممولين داخل المتصفح. لو ضاع لا يمكن استرجاع كلمات السر بأي طريقة، فاكتبه واحفظه في مكان آمن (ورقة في خزنة المكتب مثلًا). يُعطى فقط للزملاء المسموح لهم برؤية كلمات السر.</div></div>
-      ${fieldHtml({ k: 'vk', l: 'مفتاح الخزنة (10 أحرف على الأقل)', t: 'password', req: 1 })}
+      ${fieldHtml({ k: 'vk', l: 'مفتاح الخزنة (6 أحرف أو أرقام على الأقل)', t: 'password', req: 1 })}
       ${fieldHtml({ k: 'vk2', l: 'تأكيد مفتاح الخزنة', t: 'password', req: 1 })}
     </div>
     <button class="btn gold" style="width:100%;justify-content:center;padding:11px;margin-top:14px" id="sgo">إنشاء المنصة</button></div></div>`;
@@ -857,7 +857,7 @@ function showSetup() {
     if (!g('code') || !g('user') || !g('pw') || !g('vk')) return toast('أكمل البيانات المطلوبة', 1);
     if (g('pw').length < 4) return toast('كلمة السر 4 أحرف أو أرقام على الأقل', 1);
     if (g('pw') !== g('pw2')) return toast('تأكيد كلمة السر غير مطابق', 1);
-    if (g('vk').length < 10) return toast('مفتاح الخزنة 10 أحرف على الأقل', 1);
+    if (g('vk').length < 6) return toast('مفتاح الخزنة 6 على الأقل', 1);
     if (g('vk') !== g('vk2')) return toast('تأكيد مفتاح الخزنة غير مطابق', 1);
     if (g('vk') === g('pw')) return toast('اجعل مفتاح الخزنة مختلفًا عن كلمة سر الدخول', 1);
     busy(true);
@@ -1663,9 +1663,9 @@ async function saveSettings() {
 function changeVault() {
   openForm({
     title: '🔐 تغيير مفتاح الخزنة', wide: false, saveText: 'تغيير وإعادة التشفير',
-    fields: [{ k: 'old', l: 'المفتاح الحالي', t: 'password', req: 1, full: 1 }, { k: 'n1', l: 'المفتاح الجديد (10 أحرف على الأقل)', t: 'password', req: 1, full: 1 }, { k: 'n2', l: 'تأكيد المفتاح الجديد', t: 'password', req: 1, full: 1 }],
+    fields: [{ k: 'old', l: 'المفتاح الحالي', t: 'password', req: 1, full: 1 }, { k: 'n1', l: 'المفتاح الجديد (6 أحرف أو أرقام على الأقل)', t: 'password', req: 1, full: 1 }, { k: 'n2', l: 'تأكيد المفتاح الجديد', t: 'password', req: 1, full: 1 }],
     onSave: async v => {
-      if (v.n1.length < 10 || v.n1 !== v.n2) { toast('المفتاح الجديد قصير أو التأكيد غير مطابق', 1); return false; }
+      if (v.n1.length < 6 || v.n1 !== v.n2) { toast('المفتاح الجديد قصير أو التأكيد غير مطابق', 1); return false; }
       const oldKey = await Vault.test(v.old); if (!oldKey) { toast('المفتاح الحالي غير صحيح', 1); return false; }
       busy(true);
       try {
